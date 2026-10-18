@@ -359,8 +359,12 @@ export default function Dashboard({
                     {getGreeting()}, {farmerDetails?.farmerName || "Farmer"} 👋
                   </h1>
                   <p className="greeting-subtitle">
-                    {t.dashboardSubtitle || "Here is what Agrinexa AI recommends for your farm today."}
+                    {t.dashboardSubtitle || "Here's what's happening on your farm today."}
                   </p>
+                </div>
+                <div className="greeting-farm-badge hide-mobile">
+                  <span>🌾</span>
+                  <span>{farmerDetails?.location || "My Farm"}{farmerDetails?.crop ? ` • ${farmerDetails.crop}` : ""}</span>
                 </div>
               </div>
 

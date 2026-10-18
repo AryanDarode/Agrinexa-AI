@@ -35,13 +35,16 @@ export default function TopNav({
               <LeafIcon size={18} />
             </span>
             <div className="brand-text">
-              <span className="brand-title">{t.appName}</span>
+              <div style={{ display: "flex", flexDirection: "column", gap: "1px" }}>
+                <span className="brand-title">{t.appName}</span>
+                <span style={{ fontSize: "10px", color: "var(--text-3)", fontWeight: 500, lineHeight: 1 }}>Smarter Farms</span>
+              </div>
               <span className="brand-live-pulse" title="System Live"></span>
             </div>
           </button>
 
           {farmerDetails?.location && (
-            <div className="location-chip" title={farmerDetails.location}>
+            <div className="location-chip hide-mobile" title={farmerDetails.location}>
               <span className="location-pin">📍</span>
               <span className="location-name">{farmerDetails.location}</span>
             </div>

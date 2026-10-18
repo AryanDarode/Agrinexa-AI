@@ -101,25 +101,28 @@ export default function WeatherHero({
               value={humidity}
               unit="%"
               icon={<DropletIcon size={16} />}
-              trend={humidity > 70 ? "high" : humidity < 30 ? "low" : "normal"}
+              variant="sunk"
+              tone="water"
             />
             <MetricTile
               label={t.rainfall || "Rainfall"}
               value={rainfall}
               unit="mm"
               icon="🌧️"
-              trend={rainfall > 0 ? "high" : "normal"}
+              variant="sunk"
             />
             <MetricTile
-              label={t.wind || "Wind Speed"}
+              label={t.wind || "Wind"}
               value={windSpeed}
               unit="m/s"
               icon={<WindIcon size={16} />}
+              variant="sunk"
             />
             <MetricTile
               label={language === "hi" ? "स्थिति" : language === "mr" ? "स्थिती" : "Condition"}
               value={rainfall > 5 ? (language === "hi" ? "नम" : language === "mr" ? "दमट" : "Wet") : (language === "hi" ? "अनुकूल" : language === "mr" ? "योग्य" : "Favorable")}
               icon={<SparklesIcon size={16} />}
+              variant="sunk"
               tone={rainfall > 5 ? "water" : "good"}
             />
           </div>

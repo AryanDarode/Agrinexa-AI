@@ -1,13 +1,13 @@
 import React from "react";
 
 /**
- * Agrinexa AI — Base Card Container
+ * Agrinexa AI — Base Card Container v2.0
  * Variants: default | sunk | elevated | interactive | hero
  */
 export function Card({
   children,
   variant = "default",
-  padding = "16px",
+  padding = "20px",
   className = "",
   onClick,
   style = {},
@@ -16,7 +16,7 @@ export function Card({
   const variantStyles = {
     default: {
       backgroundColor: "var(--surface)",
-      border: "1px solid var(--border)",
+      border: "1px solid var(--border-subtle)",
       boxShadow: "var(--shadow-1)",
       borderRadius: "var(--radius-lg)"
     },
@@ -34,16 +34,16 @@ export function Card({
     },
     interactive: {
       backgroundColor: "var(--surface)",
-      border: "1px solid var(--border)",
+      border: "1px solid var(--border-subtle)",
       boxShadow: "var(--shadow-1)",
       borderRadius: "var(--radius-lg)",
       cursor: "pointer"
     },
     hero: {
-      background: "linear-gradient(180deg, var(--green-900) 0%, #134B38 100%)",
+      background: "linear-gradient(135deg, var(--green-900) 0%, var(--green-800) 50%, var(--green-700) 100%)",
       color: "var(--text-inverse)",
       border: "none",
-      boxShadow: "var(--shadow-2)",
+      boxShadow: "0 8px 32px rgba(15,61,46,0.3)",
       borderRadius: "var(--radius-xl)"
     }
   };

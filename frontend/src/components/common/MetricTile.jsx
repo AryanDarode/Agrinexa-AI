@@ -46,41 +46,41 @@ export function MetricTile({
     <div
       className={`ag-metric-tile ${className}`}
       style={{
-        backgroundColor: variant === "sunk" ? "var(--surface-sunk)" : "var(--surface)",
-        border: "1px solid var(--border-subtle)",
+        backgroundColor: variant === "sunk" ? "rgba(255,255,255,0.10)" : "var(--surface)",
+        border: "1px solid rgba(255,255,255,0.12)",
         borderRadius: "var(--radius-md)",
         padding: "var(--space-3) var(--space-4)",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
         gap: "var(--space-2)",
-        minHeight: "84px",
+        minHeight: "82px",
+        backdropFilter: "blur(8px)",
         ...style
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
         <div
           style={{
-            width: "28px",
-            height: "28px",
-            borderRadius: "var(--radius-sm)",
-            backgroundColor: currentTone.bg,
+            width: "26px",
+            height: "26px",
+            borderRadius: "var(--radius-xs)",
+            backgroundColor: currentTone.bg === "var(--surface-sunk)" ? "rgba(255,255,255,0.18)" : currentTone.bg,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            color: currentTone.iconColor,
+            color: variant === "sunk" ? "rgba(255,255,255,0.9)" : currentTone.iconColor,
             flexShrink: 0
           }}
         >
-          {iconNode ? iconNode : iconName ? <Icon name={iconName} size={16} color={currentTone.iconColor} /> : null}
+          {iconNode ? iconNode : iconName ? <Icon name={iconName} size={15} color={variant === "sunk" ? "rgba(255,255,255,0.9)" : currentTone.iconColor} /> : null}
         </div>
         <span
           style={{
             fontSize: "var(--text-xs)",
-            fontWeight: 500,
-            color: "var(--text-2)",
+            fontWeight: 600,
+            color: variant === "sunk" ? "rgba(255,255,255,0.72)" : "var(--text-2)",
             letterSpacing: "0.02em",
-            textTransform: "capitalize"
           }}
         >
           {label}
@@ -92,7 +92,7 @@ export function MetricTile({
           style={{
             fontSize: "var(--text-xl)",
             fontWeight: 700,
-            color: "var(--text-1)",
+            color: variant === "sunk" ? "#FFFFFF" : "var(--text-1)",
             lineHeight: 1.1
           }}
         >
@@ -103,7 +103,7 @@ export function MetricTile({
             style={{
               fontSize: "var(--text-xs)",
               fontWeight: 500,
-              color: "var(--text-3)"
+              color: variant === "sunk" ? "rgba(255,255,255,0.65)" : "var(--text-3)"
             }}
           >
             {unit}
