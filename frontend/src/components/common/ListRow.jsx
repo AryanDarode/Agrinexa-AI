@@ -2,7 +2,7 @@ import React from "react";
 import Icon from "./Icons";
 
 /**
- * Agrinexa AI — Standard Inset List Row
+ * Agrinexa — Standard Inset List Row
  * Used in profile overview, crop records, and settings.
  */
 export function ListRow({

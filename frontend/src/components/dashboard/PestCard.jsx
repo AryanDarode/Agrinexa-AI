@@ -5,6 +5,7 @@ import Skeleton from "../common/Skeleton";
 import EmptyState from "../common/EmptyState";
 import translations from "../../translations";
 import { AlertTriangleIcon, ShieldCheckIcon } from "../common/Icons";
+import { getCropDisplayName, getLocalizedAdvisory } from "../../utils/agriculturalI18n";
 
 export default function PestCard({
   pestData,
@@ -33,10 +34,10 @@ export default function PestCard({
           description={
             cropName
               ? (language === "hi"
-                  ? `${cropName} के लिए कीट जोखिम डेटा वर्तमान मौसम स्थितियों से मेल खा रहा है।`
+                  ? `${getCropDisplayName(cropName, language)} के लिए कीट जोखिम डेटा वर्तमान मौसम स्थितियों से मेल खा रहा है।`
                   : language === "mr"
-                  ? `${cropName} साठी कीड जोखीम डेटा वर्तमान हवामान परिस्थितीशी जुळत आहे.`
-                  : `Monitoring weather-induced pest vulnerabilities for ${cropName}.`)
+                  ? `${getCropDisplayName(cropName, language)} साठी कीड जोखीम डेटा वर्तमान हवामान परिस्थितीशी जुळत आहे.`
+                  : `Monitoring weather-induced pest vulnerabilities for ${getCropDisplayName(cropName, language)}.`)
               : (language === "hi"
                   ? "कृपया प्रोफ़ाइल में अपनी सक्रिय फसल चुनें।"
                   : language === "mr"
@@ -74,7 +75,7 @@ export default function PestCard({
             {t.pestRisk || "Pest & Disease Risk"}
           </h3>
           <p className="card-subheading">
-            {cropName ? `${cropName} • ` : ""}
+            {cropName ? `${getCropDisplayName(cropName, language)} • ` : ""}
             {language === "hi" ? "मौसम जनित जोखिम विश्लेषण" : language === "mr" ? "हवामान आधारित कीड विश्लेषण" : "Weather-Driven Risk Telemetry"}
           </p>
         </div>
@@ -86,7 +87,7 @@ export default function PestCard({
         <div className="pest-advice-icon">
           {isHigh ? <AlertTriangleIcon size={20} /> : <ShieldCheckIcon size={20} />}
         </div>
-        <p className="pest-advice-text">{advice}</p>
+        <p className="pest-advice-text">{getLocalizedAdvisory(advice, language)}</p>
       </div>
 
       <div className="pest-status-footer">

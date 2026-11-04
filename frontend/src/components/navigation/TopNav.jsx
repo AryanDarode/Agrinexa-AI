@@ -1,6 +1,8 @@
 import React from "react";
 import translations from "../../translations";
-import { LeafIcon, BellIcon, UserIcon, BotIcon } from "../common/Icons";
+import { BellIcon, BotIcon } from "../common/Icons";
+import AgrinexaLogo from "../common/AgrinexaLogo";
+import FarmerAvatar from "../common/FarmerAvatar";
 
 export default function TopNav({
   currentTab,
@@ -29,26 +31,19 @@ export default function TopNav({
             type="button"
             className="brand-logo-btn"
             onClick={() => onTabChange?.("dashboard")}
-            title={t.appName}
+            title={t.brandName || t.appName}
           >
-            <span className="brand-icon-wrapper">
-              <LeafIcon size={18} />
-            </span>
+            <AgrinexaLogo height={44} alt={t.brandName || t.appName} style={{ marginRight: "4px" }} />
             <div className="brand-text">
               <div style={{ display: "flex", flexDirection: "column", gap: "1px" }}>
-                <span className="brand-title">{t.appName}</span>
+                <span className="brand-title">{t.brandName || t.appName}</span>
                 <span style={{ fontSize: "10px", color: "var(--text-3)", fontWeight: 500, lineHeight: 1 }}>Smarter Farms</span>
               </div>
               <span className="brand-live-pulse" title="System Live"></span>
             </div>
           </button>
 
-          {farmerDetails?.location && (
-            <div className="location-chip hide-mobile" title={farmerDetails.location}>
-              <span className="location-pin">📍</span>
-              <span className="location-name">{farmerDetails.location}</span>
-            </div>
-          )}
+
         </div>
 
         {/* Desktop Navigation Links */}
@@ -122,10 +117,21 @@ export default function TopNav({
             type="button"
             className={`profile-nav-btn ${currentTab === "profile" ? "active" : ""}`}
             onClick={() => onTabChange("profile")}
-            aria-label="Farmer Profile"
+            aria-label={
+              language === "hi"
+                ? "किसान प्रोफ़ाइल"
+                : language === "mr"
+                ? "शेतकरी प्रोफाइल"
+                : "Farmer Profile"
+            }
             title={farmerDetails?.farmerName || "Farmer Profile"}
           >
-            <UserIcon size={18} />
+            <FarmerAvatar
+              farmerDetails={farmerDetails}
+              size={30}
+              language={language}
+              style={{ border: currentTab === "profile" ? "2px solid #168653" : "2px solid #A7F3D0" }}
+            />
             {farmerDetails?.farmerName && (
               <span className="profile-nav-name">{farmerDetails.farmerName.split(" ")[0]}</span>
             )}

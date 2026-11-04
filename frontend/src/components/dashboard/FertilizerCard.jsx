@@ -4,6 +4,7 @@ import StatusPill from "../common/StatusPill";
 import Skeleton from "../common/Skeleton";
 import EmptyState from "../common/EmptyState";
 import translations from "../../translations";
+import { getCropDisplayName } from "../../utils/agriculturalI18n";
 
 export default function FertilizerCard({
   fertilizerData,
@@ -32,10 +33,10 @@ export default function FertilizerCard({
           description={
             cropName
               ? (language === "hi"
-                  ? `${cropName} के लिए उर्वरक विश्लेषण उपलब्ध नहीं है।`
+                  ? `${getCropDisplayName(cropName, language)} के लिए उर्वरक विश्लेषण उपलब्ध नहीं है।`
                   : language === "mr"
-                  ? `${cropName} साठी खत विश्लेषण उपलब्ध नाही.`
-                  : `Fertilizer analysis unavailable for ${cropName}.`)
+                  ? `${getCropDisplayName(cropName, language)} साठी खत विश्लेषण उपलब्ध नाही.`
+                  : `Fertilizer analysis unavailable for ${getCropDisplayName(cropName, language)}.`)
               : (language === "hi"
                   ? "कृपया प्रोफ़ाइल में अपनी सक्रिय फसल चुनें।"
                   : language === "mr"
@@ -59,7 +60,7 @@ export default function FertilizerCard({
             {t.fertilizer || "Fertilizer Advisory"}
           </h3>
           <p className="card-subheading">
-            {cropName ? `${t.fertilizerAnalysis || "Analysis for"} ${cropName}` : "Crop Nutrition"}
+            {cropName ? `${t.fertilizerAnalysis || "Analysis for"} ${getCropDisplayName(cropName, language)}` : "Crop Nutrition"}
           </p>
         </div>
 

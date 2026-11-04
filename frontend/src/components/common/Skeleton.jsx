@@ -1,7 +1,7 @@
 import React from "react";
 
 /**
- * Agrinexa AI — Shimmer Skeleton Loader
+ * Agrinexa — Shimmer Skeleton Loader
  * Variants: line | text | circle | tile | card | action
  */
 export function Skeleton({

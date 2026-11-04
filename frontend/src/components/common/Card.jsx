@@ -1,7 +1,7 @@
 import React from "react";
 
 /**
- * Agrinexa AI — Base Card Container v2.0
+ * Agrinexa — Base Card Container v2.0
  * Variants: default | sunk | elevated | interactive | hero
  */
 export function Card({

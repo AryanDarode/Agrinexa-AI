@@ -4,6 +4,7 @@ import Skeleton from "../common/Skeleton";
 import EmptyState from "../common/EmptyState";
 import translations from "../../translations";
 import { SparklesIcon } from "../common/Icons";
+import { getCropDisplayName } from "../../utils/agriculturalI18n";
 
 export default function YieldCard({
   yieldData,
@@ -39,7 +40,7 @@ export default function YieldCard({
             </div>
             <div>
               <h3 className="card-heading">{t.expectedYield || "Expected Yield Prediction"}</h3>
-              <p className="card-subheading">{cropName || "Crop Forecast"}</p>
+              <p className="card-subheading">{getCropDisplayName(cropName, language) || "Crop Forecast"}</p>
             </div>
           </div>
         </div>
@@ -54,8 +55,15 @@ export default function YieldCard({
                 : "Machine Learning yield prediction model is currently calibrated for Rice, Maize, Chickpea & Cotton.")}
           </p>
           <div className="supported-crops-pills">
-            {["🌾 Rice", "🌽 Maize", "🌱 Chickpea", "☁️ Cotton"].map((c, i) => (
-              <span key={i} className="supported-crop-pill">{c}</span>
+            {[
+              { icon: "🌾", name: "Rice" },
+              { icon: "🌽", name: "Maize" },
+              { icon: "🌱", name: "Gram" },
+              { icon: "☁️", name: "Cotton" }
+            ].map((c, i) => (
+              <span key={i} className="supported-crop-pill">
+                {c.icon} {getCropDisplayName(c.name, language)}
+              </span>
             ))}
           </div>
         </div>
@@ -102,7 +110,7 @@ export default function YieldCard({
           <div>
             <h3 className="card-heading">{t.expectedYield || "Expected Yield"}</h3>
             <p className="card-subheading">
-              {t.predictedYieldFor || "Predicted for"} {cropName} ({acres} {language === "hi" ? "एकड़" : language === "mr" ? "एकर" : "acres"})
+              {t.predictedYieldFor || "Predicted for"} {getCropDisplayName(cropName, language)} ({acres} {language === "hi" ? "एकड़" : language === "mr" ? "एकर" : "acres"})
             </p>
           </div>
         </div>

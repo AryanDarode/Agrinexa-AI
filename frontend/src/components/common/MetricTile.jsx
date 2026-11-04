@@ -2,7 +2,7 @@ import React from "react";
 import Icon from "./Icons";
 
 /**
- * Agrinexa AI — Metric Tile
+ * Agrinexa — Metric Tile
  * Used across weather, soil, farm overview, and crop parameters.
  * Highlights the primary numeric value (28-34px bold) with icon, label, and unit.
  */

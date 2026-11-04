@@ -1,0 +1,22 @@
+{
+  "name": "Agrinexa",
+  "short_name": "Agrinexa",
+  "description": "Climate-Smart Farming Decision Support System",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#15803d",
+  "icons": [
+    {
+      "src": "/images/agrinexa-logo.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

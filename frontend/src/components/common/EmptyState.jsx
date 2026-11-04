@@ -3,7 +3,7 @@ import Icon from "./Icons";
 import Button from "./Button";
 
 /**
- * Agrinexa AI — Standard Empty State
+ * Agrinexa — Standard Empty State
  * Renders when data is genuinely absent (no invented values).
  */
 export function EmptyState({

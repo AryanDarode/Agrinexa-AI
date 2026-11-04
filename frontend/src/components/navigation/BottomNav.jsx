@@ -1,11 +1,13 @@
 import React from "react";
 import translations from "../../translations";
-import { LeafIcon, BellIcon, UserIcon, BotIcon } from "../common/Icons";
+import { LeafIcon, BellIcon, BotIcon } from "../common/Icons";
+import FarmerAvatar from "../common/FarmerAvatar";
 
 export default function BottomNav({
   currentTab,
   onTabChange,
   onOpenAI,
+  farmerDetails,
   language = "en",
   unreadAlertsCount = 0
 }) {
@@ -37,7 +39,8 @@ export default function BottomNav({
     {
       id: "profile",
       label: language === "hi" ? "प्रोफ़ाइल" : language === "mr" ? "प्रोफाइल" : "Profile",
-      icon: "👤"
+      icon: null,
+      isAvatar: true
     }
   ];
 
@@ -74,7 +77,19 @@ export default function BottomNav({
               aria-current={isActive ? "page" : undefined}
             >
               <div className="bottom-nav-icon-wrapper">
-                <span className="bottom-nav-emoji">{tab.icon}</span>
+                {tab.isAvatar ? (
+                  <FarmerAvatar
+                    farmerDetails={farmerDetails}
+                    size={24}
+                    language={language}
+                    style={{
+                      border: isActive ? "2px solid #168653" : "2px solid #A7F3D0",
+                      boxShadow: isActive ? "0 0 0 2px rgba(22,134,83,0.25)" : "none"
+                    }}
+                  />
+                ) : (
+                  <span className="bottom-nav-emoji">{tab.icon}</span>
+                )}
                 {tab.badge && <span className="bottom-nav-badge">{tab.badge}</span>}
               </div>
               <span className="bottom-nav-label">{tab.label}</span>

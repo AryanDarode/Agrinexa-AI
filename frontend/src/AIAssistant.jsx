@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from "react";
 import Card from "./components/common/Card";
 import Button from "./components/common/Button";
 import translations from "./translations";
+import AgrinexaLogo from "./components/common/AgrinexaLogo.jsx";
+import { apiFetch } from "./utils/apiConfig";
 import {
   BotIcon,
   MicIcon,
@@ -29,10 +31,10 @@ export default function AIAssistant({
 
   const initialGreeting =
     appLanguage === "hi"
-      ? `नमस्ते ${farmerDetails?.farmerName || ""}! 🌱 मैं एग्रीनेक्सा एआई (Agrinexa AI) हूँ। आपके खेत के लिए मैं क्या सहायता कर सकता हूँ?`
+      ? `नमस्ते ${farmerDetails?.farmerName || ""}! 🌱 मैं ${t.brandName || "एग्रीनेक्सा"} हूँ। आपके खेत के लिए मैं क्या सहायता कर सकता हूँ?`
       : appLanguage === "mr"
-      ? `नमस्कार ${farmerDetails?.farmerName || ""}! 🌱 मी अ‍ॅग्रीनेक्सा एआय (Agrinexa AI) आहे. आज आपल्या शेतीसाठी मी कशी मदत करू शकेन?`
-      : `Namaste ${farmerDetails?.farmerName ? farmerDetails.farmerName.split(" ")[0] : ""}! 🌱 I am Agrinexa AI, grounded in your live farm data. How can I help you today?`;
+      ? `नमस्कार ${farmerDetails?.farmerName || ""}! 🌱 मी ${t.brandName || "अॅग्रीनेक्सा"} आहे. आज आपल्या शेतीसाठी मी कशी मदत करू शकेन?`
+      : `Namaste ${farmerDetails?.farmerName ? farmerDetails.farmerName.split(" ")[0] : ""}! 🌱 I am ${t.brandName || "Agrinexa"}, grounded in your live farm data. How can I help you today?`;
 
   const [messages, setMessages] = useState([
     {
@@ -225,7 +227,7 @@ export default function AIAssistant({
         yield_prediction: yieldData || null
       };
 
-      const res = await fetch("http://127.0.0.1:8000/api/ai-assistant", {
+      const res = await apiFetch("/api/ai-assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -286,11 +288,11 @@ export default function AIAssistant({
         <div className="ai-drawer-header">
           <div className="ai-header-brand">
             <div className="ai-avatar-circle">
-              <BotIcon size={22} />
+              <AgrinexaLogo height={36} alt={t.brandName || t.appName} />
             </div>
             <div>
               <h3 id="ai-drawer-title" className="ai-header-title">
-                {t.appName || "Agrinexa AI"}
+                {t.brandName || t.appName}
               </h3>
               <div className="ai-grounded-badge">
                 <span className="ai-pulse-dot" />
@@ -415,7 +417,7 @@ export default function AIAssistant({
               placeholder={
                 listening
                   ? (appLanguage === "hi" ? "सुन रहा हूँ..." : appLanguage === "mr" ? "ऐकत आहे..." : "Listening...")
-                  : (appLanguage === "hi" ? "एग्रीनेक्सा से कुछ भी पूछें..." : appLanguage === "mr" ? "अ‍ॅग्रीनेक्साला काहीही विचारा..." : "Ask Agrinexa anything about your farm...")
+                  : (appLanguage === "hi" ? `${t.brandName || "एग्रीनेक्सा"} से कुछ भी पूछें...` : appLanguage === "mr" ? `${t.brandName || "अॅग्रीनेक्सा"}ला काहीही विचारा...` : `Ask ${t.brandName || "Agrinexa"} anything about your farm...`)
               }
               value={input}
               onChange={(e) => setInput(e.target.value)}

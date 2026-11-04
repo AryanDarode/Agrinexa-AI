@@ -13,7 +13,14 @@ import FarmHistoryView from "./components/history/FarmHistoryView";
 import AlertsView from "./components/alerts/AlertsView";
 import ProfileView from "./components/profile/ProfileView";
 import AIAssistant from "./AIAssistant";
+import Button from "./components/common/Button";
+import { XIcon, LeafIcon, CalendarIcon } from "./components/common/Icons";
+import CropJourneyCard from "./components/dashboard/CropJourneyCard";
+import EmptyJourneyCard from "./components/dashboard/EmptyJourneyCard";
+import FullJourneyModal from "./components/crops/FullJourneyModal";
 import translations from "./translations";
+import { getCropDisplayName } from "./utils/agriculturalI18n";
+import { apiFetch } from "./utils/apiConfig";
 
 export default function Dashboard({
   farmerDetails: initialFarmerDetails,
@@ -25,6 +32,12 @@ export default function Dashboard({
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isAIOpen, setIsAIOpen] = useState(false);
   const t = translations[language] || translations.en;
+
+  // Active Crop Journey states
+  const [activeJourneys, setActiveJourneys] = useState([]);
+  const [loadingJourneys, setLoadingJourneys] = useState(true);
+  const [selectedJourneyModal, setSelectedJourneyModal] = useState(null);
+
 
   // Sync initialFarmerDetails if changed
   useEffect(() => {
@@ -42,6 +55,9 @@ export default function Dashboard({
 
   const [recommendations, setRecommendations] = useState([]);
   const [loadingRecommendations, setLoadingRecommendations] = useState(true);
+  const [calendarGuidance, setCalendarGuidance] = useState(null);
+  const [scoreDisclaimer, setScoreDisclaimer] = useState(null);
+  const [targetSeason, setTargetSeason] = useState(null);
 
   const [soilProfile, setSoilProfile] = useState(null);
   const [loadingSoil, setLoadingSoil] = useState(true);
@@ -64,15 +80,84 @@ export default function Dashboard({
   const [farmRecords, setFarmRecords] = useState([]);
   const [loadingRecords, setLoadingRecords] = useState(false);
 
+  // Transition to Sown Modal State
+  const [showTransitionModal, setShowTransitionModal] = useState(false);
+  const [transitionCrop, setTransitionCrop] = useState("");
+  const [transitionSowingDate, setTransitionSowingDate] = useState("");
+  const [transitionSaving, setTransitionSaving] = useState(false);
+  const [transitionError, setTransitionError] = useState("");
+
+  const isPlanMode = farmerDetails?.farmingMode === "plan_before_sowing";
+
+  // ==========================================
+  // FETCH ACTIVE CROP JOURNEYS
+  // ==========================================
+  const fetchJourneys = useCallback(async () => {
+    if (!farmerDetails?.id) return;
+    try {
+      setLoadingJourneys(true);
+      const district = farmerDetails?.district || (farmerDetails?.location ? farmerDetails.location.split(",")[0].trim() : "Pune");
+      const res = await apiFetch(`/api/crop-journey/active?farmer_id=${farmerDetails.id}&district=${encodeURIComponent(district)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.length > 0) {
+          setActiveJourneys(data);
+        } else if (farmerDetails?.crop && farmerDetails?.sowingDate) {
+          // Auto-initialize journey for returning farmers with existing crop & sowing date
+          try {
+            const initRes = await apiFetch("/api/crop-journey/confirm", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                farmer_id: farmerDetails.id,
+                crop_name: farmerDetails.crop,
+                farming_mode: farmerDetails.farmingMode || "already_sown",
+                sowing_date: farmerDetails.sowingDate,
+                plot_name: "Main Farm Plot"
+              })
+            });
+            if (initRes.ok) {
+              const initData = await initRes.json();
+              setActiveJourneys([initData]);
+            }
+          } catch (initErr) {
+            console.warn("Auto-journey init notice:", initErr);
+          }
+        } else {
+          setActiveJourneys([]);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to load active journeys:", err);
+    } finally {
+      setLoadingJourneys(false);
+    }
+  }, [farmerDetails?.id, farmerDetails?.district, farmerDetails?.location, farmerDetails?.crop, farmerDetails?.sowingDate, farmerDetails?.farmingMode]);
+
+  useEffect(() => {
+    fetchJourneys();
+  }, [fetchJourneys]);
+
   // ==========================================
   // FETCH WEATHER
   // ==========================================
   const fetchWeather = useCallback(async () => {
-    const location = farmerDetails?.location || "Pune";
+    const lat = farmerDetails?.latitude;
+    const lon = farmerDetails?.longitude;
+    const district = farmerDetails?.district || (farmerDetails?.location ? farmerDetails.location.split(",")[0].trim() : "Pune");
+
     try {
       setLoadingWeather(true);
       setWeatherError("");
-      const res = await fetch(`http://127.0.0.1:8000/api/weather?city=${encodeURIComponent(location)}`);
+
+      let weatherUrl = "";
+      if (lat != null && lon != null) {
+        weatherUrl = `/api/weather?lat=${lat}&lon=${lon}`;
+      } else {
+        weatherUrl = `/api/weather?city=${encodeURIComponent(district)}`;
+      }
+
+      const res = await apiFetch(weatherUrl);
       if (!res.ok) throw new Error("Weather request failed");
       const data = await res.json();
       setWeather(data);
@@ -83,7 +168,7 @@ export default function Dashboard({
     } finally {
       setLoadingWeather(false);
     }
-  }, [farmerDetails?.location]);
+  }, [farmerDetails?.latitude, farmerDetails?.longitude, farmerDetails?.district, farmerDetails?.location]);
 
   useEffect(() => {
     fetchWeather();
@@ -94,10 +179,10 @@ export default function Dashboard({
   // ==========================================
   useEffect(() => {
     const fetchSoil = async () => {
-      const location = farmerDetails?.location || "Pune";
+      const district = farmerDetails?.district || (farmerDetails?.location ? farmerDetails.location.split(",")[0].trim() : "Pune");
       try {
         setLoadingSoil(true);
-        const res = await fetch(`http://127.0.0.1:8000/api/soil-profile?district=${encodeURIComponent(location)}`);
+        const res = await apiFetch(`/api/soil-profile?district=${encodeURIComponent(district)}`);
         if (!res.ok) throw new Error("Soil profile request failed");
         const data = await res.json();
         setSoilProfile(data?.Soil_Profile || data);
@@ -109,23 +194,26 @@ export default function Dashboard({
       }
     };
     fetchSoil();
-  }, [farmerDetails?.location]);
+  }, [farmerDetails?.district, farmerDetails?.location]);
 
   // ==========================================
   // FETCH CROP RECOMMENDATIONS
   // ==========================================
   useEffect(() => {
     const fetchRecs = async () => {
-      const location = farmerDetails?.location || "Pune";
+      const district = farmerDetails?.district || (farmerDetails?.location ? farmerDetails.location.split(",")[0].trim() : "Pune");
       const season = farmerDetails?.season || "Kharif";
       try {
         setLoadingRecommendations(true);
-        const res = await fetch(
-          `http://127.0.0.1:8000/api/recommend-crops?district=${encodeURIComponent(location)}&season=${encodeURIComponent(season)}`
+        const res = await apiFetch(
+          `/api/recommend-crops?district=${encodeURIComponent(district)}&season=${encodeURIComponent(season)}`
         );
         if (!res.ok) throw new Error("Crop recommendations request failed");
         const data = await res.json();
         setRecommendations(data?.Recommendations || data?.recommendations || []);
+        setCalendarGuidance(data?.Calendar_Guidance || null);
+        setScoreDisclaimer(data?.Score_Disclaimer || null);
+        setTargetSeason(data?.Season || season);
       } catch (err) {
         console.error("Recommendations error:", err);
         setRecommendations([]);
@@ -134,14 +222,14 @@ export default function Dashboard({
       }
     };
     fetchRecs();
-  }, [farmerDetails?.location, farmerDetails?.season]);
+  }, [farmerDetails?.district, farmerDetails?.location, farmerDetails?.season]);
 
   // ==========================================
   // FETCH CROP STAGE
   // ==========================================
   useEffect(() => {
     const fetchCropStage = async () => {
-      if (!farmerDetails?.crop || !farmerDetails?.sowingDate) {
+      if (!farmerDetails?.crop || !farmerDetails?.sowingDate || isPlanMode) {
         setCropStage(null);
         setLoadingCropStage(false);
         return;
@@ -153,8 +241,8 @@ export default function Dashboard({
         const diffTime = today.getTime() - sowing.getTime();
         const ageDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
 
-        const res = await fetch(
-          `http://127.0.0.1:8000/api/crop-stage?crop=${encodeURIComponent(farmerDetails.crop)}&crop_age_days=${ageDays}`
+        const res = await apiFetch(
+          `/api/crop-stage?crop=${encodeURIComponent(farmerDetails.crop)}&crop_age_days=${ageDays}`
         );
         if (!res.ok) throw new Error("Crop stage request failed");
         const data = await res.json();
@@ -167,7 +255,7 @@ export default function Dashboard({
       }
     };
     fetchCropStage();
-  }, [farmerDetails?.crop, farmerDetails?.sowingDate]);
+  }, [farmerDetails?.crop, farmerDetails?.sowingDate, isPlanMode]);
 
   // ==========================================
   // FETCH FERTILIZER ADVISORY
@@ -188,7 +276,7 @@ export default function Dashboard({
           ph: soilProfile.pH || 7.0
         });
 
-        const res = await fetch(`http://127.0.0.1:8000/api/recommend-fertilizer?${params.toString()}`);
+        const res = await apiFetch(`/api/recommend-fertilizer?${params.toString()}`);
         if (!res.ok) throw new Error("Fertilizer request failed");
         const data = await res.json();
         setFertilizerData(data);
@@ -219,7 +307,7 @@ export default function Dashboard({
           temperature: weather.Temperature_C || 28,
           humidity: weather["Humidity_%"] || weather.Humidity || 60
         });
-        const res = await fetch(`http://127.0.0.1:8000/api/irrigation?${params.toString()}`);
+        const res = await apiFetch(`/api/irrigation?${params.toString()}`);
         if (res.ok) {
           const data = await res.json();
           setIrrigationData(data);
@@ -241,7 +329,7 @@ export default function Dashboard({
           temperature: weather.Temperature_C || 28,
           humidity: weather["Humidity_%"] || weather.Humidity || 60
         });
-        const res = await fetch(`http://127.0.0.1:8000/api/pest-risk?${params.toString()}`);
+        const res = await apiFetch(`/api/pest-risk?${params.toString()}`);
         if (res.ok) {
           const data = await res.json();
           setPestData(data.Status === "Success" ? data : null);
@@ -281,7 +369,7 @@ export default function Dashboard({
           wind_speed: weather.Wind_Speed_kmh || 10
         });
 
-        const res = await fetch(`http://127.0.0.1:8000/api/yield-prediction?${params.toString()}`);
+        const res = await apiFetch(`/api/yield-prediction?${params.toString()}`);
         if (res.ok) {
           const data = await res.json();
           setYieldData(data.Status === "Success" ? data : null);
@@ -304,7 +392,7 @@ export default function Dashboard({
       if (!farmerDetails?.id) return;
       try {
         setLoadingRecords(true);
-        const res = await fetch(`http://127.0.0.1:8000/api/farmers/${farmerDetails.id}/records`);
+        const res = await apiFetch(`/api/farmers/${farmerDetails.id}/records`);
         if (res.ok) {
           const data = await res.json();
           setFarmRecords(Array.isArray(data) ? data : []);
@@ -317,6 +405,94 @@ export default function Dashboard({
     };
     fetchRecords();
   }, [farmerDetails?.id]);
+
+  // ==========================================
+  // TRANSITION TO SOWN HANDLERS
+  // ==========================================
+  const handleOpenTransition = (suggestedCrop = "") => {
+    const recCrop = suggestedCrop || farmerDetails?.crop || (recommendations[0]?.Crop || "Soybean");
+    setTransitionCrop(recCrop);
+    const today = new Date().toISOString().split("T")[0];
+    setTransitionSowingDate(farmerDetails?.sowingDate || today);
+    setTransitionError("");
+    setShowTransitionModal(true);
+  };
+
+  const handleConfirmTransition = async (e) => {
+    e.preventDefault();
+    if (!farmerDetails?.id) return;
+    if (!transitionCrop) {
+      setTransitionError(language === "hi" ? "कृपया फसल चुनें।" : language === "mr" ? "कृपया पीक निवडा." : "Please select a crop.");
+      return;
+    }
+    if (!transitionSowingDate) {
+      setTransitionError(language === "hi" ? "कृपया बुवाई की तारीख चुनें।" : language === "mr" ? "कृपया पेरणीची तारीख निवडा." : "Please select a sowing date.");
+      return;
+    }
+
+    try {
+      setTransitionSaving(true);
+      setTransitionError("");
+      const payload = {
+        farmer_name: farmerDetails.farmerName,
+        mobile: farmerDetails.mobile,
+        location: farmerDetails.location,
+        area: parseFloat(farmerDetails.area) || 1.0,
+        farming_mode: "already_sown",
+        season: targetSeason || farmerDetails.season,
+        crop: transitionCrop.trim(),
+        sowing_date: transitionSowingDate
+      };
+
+      const res = await apiFetch(`/api/farmers/${farmerDetails.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) throw new Error("Failed to transition to sown mode");
+      const updated = await res.json();
+      setFarmerDetails({
+        id: updated.id,
+        farmerName: updated.farmer_name,
+        mobile: updated.mobile,
+        location: updated.location,
+        area: updated.area,
+        farmingMode: updated.farming_mode || "already_sown",
+        season: updated.season,
+        crop: updated.crop,
+        sowingDate: updated.sowing_date
+      });
+
+      // Confirm and generate journey tasks
+      try {
+        const jRes = await apiFetch("/api/crop-journey/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            farmer_id: farmerDetails.id,
+            crop_name: transitionCrop.trim(),
+            farming_mode: "already_sown",
+            sowing_date: transitionSowingDate,
+            plot_name: "Main Farm Plot"
+          })
+        });
+        if (jRes.ok) {
+          const jData = await jRes.json();
+          setActiveJourneys([jData]);
+        }
+      } catch (jErr) {
+        console.warn("Journey transition sync notice:", jErr);
+      }
+
+      setShowTransitionModal(false);
+    } catch (err) {
+      console.error("Transition error:", err);
+      setTransitionError(err.message || "Failed to update mode.");
+    } finally {
+      setTransitionSaving(false);
+    }
+  };
 
   // Calculate unread alerts
   const unreadAlertsCount = (
@@ -353,20 +529,58 @@ export default function Dashboard({
           {activeTab === "dashboard" && (
             <div className="dashboard-view-wrapper">
               {/* Farmer Greeting Banner */}
-              <div className="greeting-banner">
+                <div className="greeting-banner">
                 <div className="greeting-text-wrap">
                   <h1 className="greeting-title">
                     {getGreeting()}, {farmerDetails?.farmerName || "Farmer"} 👋
                   </h1>
                   <p className="greeting-subtitle">
-                    {t.dashboardSubtitle || "Here's what's happening on your farm today."}
+                    {isPlanMode
+                      ? (t.planningModeGreeting || "You are currently planning crops before sowing. View candidate crops below.")
+                      : (t.dashboardSubtitle || "Here's what's happening on your farm today.")}
                   </p>
                 </div>
                 <div className="greeting-farm-badge hide-mobile">
-                  <span>🌾</span>
-                  <span>{farmerDetails?.location || "My Farm"}{farmerDetails?.crop ? ` • ${farmerDetails.crop}` : ""}</span>
+                  <span>{isPlanMode ? "🌱" : "🌾"}</span>
+                  <span>
+                    {farmerDetails?.location || (t.myFarmLabel || "My Farm")}
+                    {isPlanMode
+                      ? (t.farmBadgePlanning || " • Planning")
+                      : (farmerDetails?.crop ? ` • ${getCropDisplayName(farmerDetails.crop, language)}` : "")}
+                  </span>
                 </div>
               </div>
+
+              {/* Active Crop Journey Hub OR Planning Empty State */}
+              {activeJourneys.length > 0 ? (
+                <div style={{ marginBottom: "24px" }}>
+                  <CropJourneyCard
+                    journey={activeJourneys[0]}
+                    locationName={farmerDetails?.location}
+                    language={language}
+                    onOpenFullJourney={() => setSelectedJourneyModal(activeJourneys[0])}
+                    onTaskToggled={(updatedJourney) => {
+                      setActiveJourneys([updatedJourney]);
+                    }}
+                    onUpdateSowingDate={(updatedJourney) => {
+                      setActiveJourneys([updatedJourney]);
+                      setFarmerDetails((prev) => ({
+                        ...prev,
+                        sowingDate: updatedJourney.sowing_date
+                      }));
+                    }}
+                  />
+                </div>
+              ) : isPlanMode ? (
+                <div style={{ marginBottom: "24px" }}>
+                  <EmptyJourneyCard
+                    locationName={farmerDetails?.location}
+                    season={targetSeason || farmerDetails?.season}
+                    language={language}
+                    onBrowseCrops={() => setActiveTab("crops")}
+                  />
+                </div>
+              ) : null}
 
               {/* Weather Hero Card */}
               <WeatherHero
@@ -385,10 +599,19 @@ export default function Dashboard({
                 irrigationData={irrigationData}
                 pestData={pestData}
                 fertilizerData={fertilizerData}
+                farmingMode={farmerDetails?.farmingMode}
                 language={language}
                 onActionClick={(actionType) => {
-                  if (actionType === "stage") setActiveTab("crops");
-                  else if (actionType === "pest" || actionType === "irrigation") setActiveTab("alerts");
+                  if (actionType === "stage") {
+                    setActiveTab("crops");
+                  } else if (actionType === "pest" || actionType === "irrigation") {
+                    setActiveTab("alerts");
+                  } else if (actionType === "fertilizer") {
+                    const el = document.getElementById("fertilizer-card-section");
+                    if (el) {
+                      el.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }
+                  }
                 }}
               />
 
@@ -400,6 +623,9 @@ export default function Dashboard({
                     loading={loadingCropStage}
                     cropName={farmerDetails?.crop}
                     sowingDate={farmerDetails?.sowingDate}
+                    farmingMode={farmerDetails?.farmingMode}
+                    onViewCrops={() => setActiveTab("crops")}
+                    onTransition={() => handleOpenTransition()}
                     language={language}
                   />
 
@@ -420,12 +646,14 @@ export default function Dashboard({
                 </div>
 
                 <div className="telemetry-column">
-                  <FertilizerCard
-                    fertilizerData={fertilizerData}
-                    loading={loadingFertilizer}
-                    cropName={farmerDetails?.crop}
-                    language={language}
-                  />
+                  <div id="fertilizer-card-section">
+                    <FertilizerCard
+                      fertilizerData={fertilizerData}
+                      loading={loadingFertilizer}
+                      cropName={farmerDetails?.crop}
+                      language={language}
+                    />
+                  </div>
 
                   <PestCard
                     pestData={pestData}
@@ -445,8 +673,24 @@ export default function Dashboard({
               loading={loadingRecommendations}
               currentCrop={farmerDetails?.crop}
               locationName={farmerDetails?.location}
-              season={farmerDetails?.season}
+              season={targetSeason || farmerDetails?.season}
+              requestedSeason={farmerDetails?.season}
+              calendarGuidance={calendarGuidance}
+              scoreDisclaimer={scoreDisclaimer}
+              farmingMode={farmerDetails?.farmingMode}
               language={language}
+              farmerId={farmerDetails?.id}
+              onSelectCrop={(cropName) => handleOpenTransition(cropName)}
+              onJourneyConfirmed={(newJourney) => {
+                setActiveJourneys([newJourney]);
+                setFarmerDetails((prev) => ({
+                  ...prev,
+                  crop: newJourney.crop_name,
+                  sowingDate: newJourney.sowing_date,
+                  farmingMode: newJourney.farming_mode
+                }));
+                setActiveTab("dashboard");
+              }}
             />
           )}
 
@@ -456,8 +700,11 @@ export default function Dashboard({
               farmRecords={farmRecords}
               loading={loadingRecords}
               farmerId={farmerDetails?.id}
+              farmerDetails={farmerDetails}
               language={language}
               onRecordAdded={(newRec) => setFarmRecords((prev) => [newRec, ...prev])}
+              onRefreshJourneys={fetchJourneys}
+              onNavigateToCrops={() => setActiveTab("crops")}
             />
           )}
 
@@ -481,24 +728,219 @@ export default function Dashboard({
               language={language}
               onLanguageChange={onLanguageChange}
               onProfileUpdated={(updated) => setFarmerDetails(updated)}
+              onTransitionToSown={() => handleOpenTransition()}
               onSignOut={onSignOut}
             />
           )}
         </div>
       </main>
 
-      {/* Floating AI Assistant Trigger (Bottom Right on Desktop) */}
+      {/* Transition to Sown Modal */}
+      {showTransitionModal && (
+        <div className="modal-backdrop" onClick={() => setShowTransitionModal(false)}>
+          <div
+            className="transition-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="transition-modal-header">
+              <h3 className="transition-modal-title">
+                <span>🌱</span>
+                <span>
+                  {language === "hi"
+                    ? "बुवाई विवरण दर्ज करें (सक्रिय मोड)"
+                    : language === "mr"
+                    ? "पेरणी तपशील नोंदवा (सक्रिय मोड)"
+                    : "Record Sowing & Activate Advisory"}
+                </span>
+              </h3>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setShowTransitionModal(false)}
+                aria-label="Close"
+              >
+                <XIcon size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmTransition} className="profile-form">
+              {transitionError && (
+                <div className="form-error-banner">
+                  <span>⚠️ {transitionError}</span>
+                </div>
+              )}
+
+              <p style={{ fontSize: "13px", color: "var(--text-2)", margin: "0 0 16px 0", lineHeight: "1.4" }}>
+                {language === "hi"
+                  ? "फसल और बुवाई की तारीख दर्ज करने पर एग्रीनेक्सा आपके खेत के लिए दिन-प्रतिदिन विकास अवस्था, सिंचन अलर्ट और कीट जोखिम विश्लेषण शुरू करेगा।"
+                  : language === "mr"
+                  ? "पीक आणि पेरणीची तारीख नोंदवल्यास अॅग्रीनेक्सा तुमच्या शेतासाठी वाढीची अवस्था, सिंचन आणि कीड नियंत्रण सल्ला सुरू करेल."
+                  : "Recording your sown crop and sowing date enables real-time crop stage progression, irrigation advisories, and pest risk monitoring."}
+              </p>
+
+              <div className="form-group">
+                <label className="form-label">
+                  {language === "hi" ? "बोई गई फसल का नाम" : language === "mr" ? "पेरलेले पीक" : "Sown Crop Name"} *
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="e.g. Soybean, Cotton, Wheat"
+                  value={transitionCrop}
+                  onChange={(e) => setTransitionCrop(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">
+                  {language === "hi" ? "बुवाई की तारीख" : language === "mr" ? "पेरणीची तारीख" : "Sowing Date"} *
+                </label>
+                <input
+                  type="date"
+                  className="form-input"
+                  value={transitionSowingDate}
+                  onChange={(e) => setTransitionSowingDate(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="profile-form-footer" style={{ marginTop: "20px" }}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setShowTransitionModal(false)}
+                >
+                  {language === "hi" ? "रद्द करें" : language === "mr" ? "रद्द करा" : "Cancel"}
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  loading={transitionSaving}
+                >
+                  🌱 {language === "hi" ? "बुवाई पुष्टि करें" : language === "mr" ? "पेरणी निश्चित करा" : "Confirm Sowing"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Full Crop Journey Timeline Modal */}
+      {selectedJourneyModal && (
+        <FullJourneyModal
+          journey={selectedJourneyModal}
+          language={language}
+          onTaskToggled={(updatedJourney) => {
+            setSelectedJourneyModal(updatedJourney);
+            setActiveJourneys((prev) =>
+              prev.map((j) => (j.id === updatedJourney.id ? updatedJourney : j))
+            );
+          }}
+          onClose={() => setSelectedJourneyModal(null)}
+        />
+      )}
+
+      {/* ── Circular AI Assistant FAB (bottom-right, desktop + mobile) ── */}
       <button
         type="button"
-        className="floating-ai-fab"
+        className="ai-fab"
         onClick={() => setIsAIOpen(true)}
-        aria-label="Open AI Assistant"
+        aria-label={language === "hi" ? "एआई से पूछें" : language === "mr" ? "एआयला विचारा" : "Ask AI"}
       >
-        <span className="fab-ai-icon">🤖</span>
-        <span className="fab-ai-label">
+        {/* Breathing glow ring — absolutely positioned, stays inside circle */}
+        <span className="ai-fab__glow" aria-hidden="true" />
+
+        {/* Inner wrapper: float + tilt animations live here only */}
+        <span className="ai-fab__inner" aria-hidden="true">
+          {/* Custom SVG: robot face with sprout */}
+          <svg
+            className="ai-fab__svg"
+            viewBox="0 0 56 56"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            {/* ── Sprout / leaf on top of head ── */}
+            <g className="ai-fab__sprout">
+              {/* stem */}
+              <line x1="28" y1="16" x2="28" y2="10" stroke="#22C55E" strokeWidth="1.8" strokeLinecap="round"/>
+              {/* left leaf */}
+              <path d="M28 13 C24 10 20 11 21 15 C22 17 26 15 28 13Z" fill="#84CC16" opacity="0.9"/>
+              {/* right leaf */}
+              <path d="M28 11 C32 8 36 10 34 14 C33 16 29 13 28 11Z" fill="#4ADE80" opacity="0.9"/>
+              {/* leaf vein left */}
+              <path d="M28 13 C25 12 22 13" stroke="#16A34A" strokeWidth="0.6" strokeLinecap="round" opacity="0.7"/>
+              {/* leaf vein right */}
+              <path d="M28 11 C31 10 33 12" stroke="#15803D" strokeWidth="0.6" strokeLinecap="round" opacity="0.7"/>
+            </g>
+
+            {/* ── Robot head ── */}
+            {/* Antenna */}
+            <line x1="28" y1="16" x2="28" y2="19" stroke="#6EE7B7" strokeWidth="1.5" strokeLinecap="round"/>
+            <circle cx="28" cy="19.5" r="1.5" fill="#34D399"/>
+
+            {/* Head body */}
+            <rect x="16" y="19" width="24" height="18" rx="6" fill="#F8FAF5"/>
+            {/* Head top highlight */}
+            <rect x="16" y="19" width="24" height="7" rx="6" fill="rgba(255,255,255,0.10)"/>
+            {/* Head bottom shadow */}
+            <rect x="16" y="31" width="24" height="6" rx="4" fill="rgba(0,0,0,0.12)"/>
+
+            {/* Eyes — glow white ovals */}
+            <ellipse cx="23" cy="27" rx="3.2" ry="3.2" fill="#22C55E" opacity="0.95"/>
+            <ellipse cx="33" cy="27" rx="3.2" ry="3.2" fill="#22C55E" opacity="0.95"/>
+            {/* Pupils */}
+            <circle cx="23.5" cy="27" r="1.8" fill="#065F46"/>
+            <circle cx="33.5" cy="27" r="1.8" fill="#065F46"/>
+            {/* Eye shine */}
+            <circle cx="24.3" cy="25.9" r="0.7" fill="white" opacity="0.9"/>
+            <circle cx="34.3" cy="25.9" r="0.7" fill="white" opacity="0.9"/>
+
+            {/* Mouth — friendly arc */}
+            <path d="M23 32 Q28 35.5 33 32" stroke="#22C55E" strokeWidth="1.6" strokeLinecap="round" fill="none"/>
+
+            {/* Ear nubs */}
+            <rect x="12.5" y="23" width="4" height="8" rx="2" fill="url(#headGrad)" opacity="0.8"/>
+            <rect x="39.5" y="23" width="4" height="8" rx="2" fill="url(#headGrad)" opacity="0.8"/>
+            {/* Ear highlight */}
+            <rect x="13" y="24" width="2" height="3" rx="1" fill="rgba(255,255,255,0.15)"/>
+            <rect x="40" y="24" width="2" height="3" rx="1" fill="rgba(255,255,255,0.15)"/>
+
+            {/* ── Robot body / torso ── */}
+            <rect x="19" y="37" width="18" height="12" rx="5" fill="#F8FAF5"/>
+            {/* Body highlight */}
+            <rect x="19" y="37" width="18" height="5" rx="5" fill="rgba(255,255,255,0.10)"/>
+            {/* Chest panel */}
+            <rect x="23" y="40" width="10" height="5" rx="2.5" fill="rgba(0,0,0,0.15)"/>
+            {/* Panel LEDs */}
+            <circle cx="26" cy="42.5" r="1" fill="#4ADE80" opacity="0.9"/>
+            <circle cx="28" cy="42.5" r="1" fill="#34D399" opacity="0.7"/>
+            <circle cx="30" cy="42.5" r="1" fill="#6EE7B7" opacity="0.5"/>
+
+            {/* ── Gradient defs ── */}
+            <defs>
+              <linearGradient id="headGrad" x1="16" y1="19" x2="40" y2="37" gradientUnits="userSpaceOnUse">
+                <stop offset="0%"   stopColor="#059669"/>
+                <stop offset="100%" stopColor="#064E3B"/>
+              </linearGradient>
+              <linearGradient id="bodyGrad" x1="19" y1="37" x2="37" y2="49" gradientUnits="userSpaceOnUse">
+                <stop offset="0%"   stopColor="#047857"/>
+                <stop offset="100%" stopColor="#022C22"/>
+              </linearGradient>
+            </defs>
+          </svg>
+
+          {/* Online status dot — inside circle, top-right quadrant */}
+          <span className="ai-fab__dot" aria-hidden="true" />
+        </span>
+
+        {/* Tooltip label — hover only, separate from circle */}
+        <span className="ai-fab__tooltip" aria-hidden="true">
           {language === "hi" ? "एआई से पूछें" : language === "mr" ? "एआयला विचारा" : "Ask AI"}
         </span>
-        <span className="fab-ai-dot" />
       </button>
 
       {/* AI Assistant Sheet / Modal */}
@@ -526,6 +968,7 @@ export default function Dashboard({
           }
         }}
         onOpenAI={() => setIsAIOpen(true)}
+        farmerDetails={farmerDetails}
         language={language}
         unreadAlertsCount={unreadAlertsCount}
       />

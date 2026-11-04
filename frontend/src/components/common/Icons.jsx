@@ -1,7 +1,7 @@
 import React from "react";
 
 /**
- * Agrinexa AI — Unified Line Icon Collection
+ * Agrinexa — Unified Line Icon Collection
  * Standardized on 1.75px stroke width with configurable size & color.
  */
 export function Icon({ name, size = 20, strokeWidth = 1.75, color = "currentColor", className = "", ...props }) {
@@ -130,6 +130,16 @@ export function Icon({ name, size = 20, strokeWidth = 1.75, color = "currentColo
         <polyline points="15 18 9 12 15 6" />
       </svg>
     ),
+    chevronDown: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <polyline points="6 9 12 15 18 9" />
+      </svg>
+    ),
+    chevronUp: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <polyline points="18 15 12 9 6 15" />
+      </svg>
+    ),
     arrowRight: (
       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
         <line x1="5" y1="12" x2="19" y2="12" />
@@ -246,9 +256,45 @@ export function Icon({ name, size = 20, strokeWidth = 1.75, color = "currentColo
         <polygon points="22 2 15 22 11 13 2 9 22 2" />
       </svg>
     ),
+    clock: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12 6 12 12 16 14" />
+      </svg>
+    ),
     sparkles: (
       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
         <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+      </svg>
+    ),
+    logOut: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+        <polyline points="16 17 21 12 16 7" />
+        <line x1="21" y1="12" x2="9" y2="12" />
+      </svg>
+    ),
+    globe: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <circle cx="12" cy="12" r="10" />
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </svg>
+    ),
+    trash: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <path d="M3 6h18" />
+        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+        <line x1="10" y1="11" x2="10" y2="17" />
+        <line x1="14" y1="11" x2="14" y2="17" />
+      </svg>
+    ),
+    archive: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <rect width="20" height="5" x="2" y="3" rx="1" />
+        <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+        <path d="M10 12h4" />
       </svg>
     )
   };
@@ -278,14 +324,24 @@ export const SparklesIcon    = makeIcon("sparkles");
 export const AlertTriangleIcon = makeIcon("alertTriangle");
 export const ShieldCheckIcon = makeIcon("checkCircle");
 export const CalendarIcon    = makeIcon("calendar");
+export const ClockIcon       = makeIcon("clock");
 export const MapPinIcon      = makeIcon("mapPin");
 export const PlusIcon        = makeIcon("plus");
 export const XIcon           = makeIcon("close");
 export const CheckIcon       = makeIcon("check");
 export const EditIcon        = makeIcon("edit");
+export const TrashIcon       = makeIcon("trash");
+export const ArchiveIcon     = makeIcon("archive");
 export const ChevronRightIcon = makeIcon("chevronRight");
+export const ChevronDownIcon  = makeIcon("chevronDown");
+export const ChevronUpIcon    = makeIcon("chevronUp");
 export const SendIcon        = makeIcon("send");
 export const MicIcon         = makeIcon("mic");
 export const VolumeIcon      = makeIcon("volume2");
 export const VolumeXIcon     = makeIcon("volumeX");
+export const LogOutIcon      = makeIcon("logOut");
+export const GlobeIcon       = makeIcon("globe");
+export const SunIcon         = makeIcon("sun");
+export const SettingsIcon    = makeIcon("settings");
+
 

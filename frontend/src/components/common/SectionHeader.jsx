@@ -1,7 +1,7 @@
 import React from "react";
 
 /**
- * Agrinexa AI — Section Header
+ * Agrinexa — Section Header
  * Standard header with title, subtitle, optional badge, and optional action link
  */
 export function SectionHeader({

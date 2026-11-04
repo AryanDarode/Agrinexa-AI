@@ -2,7 +2,7 @@ import React from "react";
 import Icon from "./Icons";
 
 /**
- * Agrinexa AI — Status Pill
+ * Agrinexa — Status Pill
  * Contextual badge paired with an icon and label.
  * Tones: good (green) | watch (amber) | act (blue) | risk (red) | neutral (gray)
  */

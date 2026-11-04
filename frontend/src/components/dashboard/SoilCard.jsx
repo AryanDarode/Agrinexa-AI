@@ -6,6 +6,7 @@ import Skeleton from "../common/Skeleton";
 import EmptyState from "../common/EmptyState";
 import translations from "../../translations";
 import { AlertTriangleIcon } from "../common/Icons";
+import { getSoilTypeDisplayName } from "../../utils/agriculturalI18n";
 
 export default function SoilCard({
   soilProfile,
@@ -78,7 +79,7 @@ export default function SoilCard({
           <h3 className="card-heading">{t.soilProfile || "Soil Health Profile"}</h3>
           <p className="card-subheading">
             {locationName ? `${locationName} • ` : ""}
-            {soilColor}
+            {getSoilTypeDisplayName(soilColor, language)}
           </p>
         </div>
 

@@ -3,7 +3,7 @@ import Icon from "./Icons";
 import Button from "./Button";
 
 /**
- * Agrinexa AI — Standard Error State with Retry
+ * Agrinexa — Standard Error State with Retry
  */
 export function ErrorState({
   title = "Unable to load information",

@@ -2,7 +2,7 @@ import React from "react";
 import Icon from "./Icons";
 
 /**
- * Agrinexa AI — Accessible Button Component
+ * Agrinexa — Accessible Button Component
  * Variants: primary | secondary | ghost | danger | outline
  * Sizes: sm | md | lg (guarantees ≥48px touch target for interactive buttons)
  */

@@ -1,7 +1,12 @@
 import React, { useState, useRef, useEffect } from "react";
+import AgrinexaLogo from "./components/common/AgrinexaLogo.jsx";
+import { apiFetch } from "./utils/apiConfig";
+import { parseIndianMobile, isValidIndianMobile } from "./utils/phoneUtils";
+import { getTranslation } from "./translations";
 
 const LOGIN_STRINGS = {
   en: {
+    brandName: "Agrinexa",
     tagline: "Smart Farming. Better Future.",
     enterMobile: "Enter Mobile Number",
     enterMobileDesc: "We'll send a 6-digit OTP to verify your number.",
@@ -19,11 +24,12 @@ const LOGIN_STRINGS = {
     invalidMobile: "Please enter a valid 10-digit Indian mobile number.",
     enter6Digits: "Please enter all 6 digits of the OTP.",
     incorrectOtp: "Incorrect OTP. Please check and try again.",
-    secureBadge: "🔒 Secure",
-    farmersBadge: "🌾 100K+ Farmers",
-    aiBadge: "🤖 AI-Powered",
+    demoBadge: "Demo Mode Active",
+    autoFill: "Auto-fill 123456",
+    smsSentTo: "Verification code sent via SMS to",
   },
   mr: {
+    brandName: "अॅग्रीनेक्सा",
     tagline: "स्मार्ट शेती. समृद्ध भविष्य.",
     enterMobile: "मोबाईल नंबर प्रविष्ट करा",
     enterMobileDesc: "तुमचा नंबर पडताळण्यासाठी आम्ही ६-अंकी OTP पाठवू.",
@@ -41,11 +47,12 @@ const LOGIN_STRINGS = {
     invalidMobile: "कृपया वैध १० अंकी मोबाईल नंबर प्रविष्ट करा.",
     enter6Digits: "कृपया OTP चे सर्व ६ अंक प्रविष्ट करा.",
     incorrectOtp: "चुकीचा OTP. कृपया तपासून पुन्हा प्रयत्न करा.",
-    secureBadge: "🔒 सुरक्षित",
-    farmersBadge: "🌾 १ लाख+ शेतकरी",
-    aiBadge: "🤖 AI-सक्षम",
+    demoBadge: "डेमो मोड सक्रिय",
+    autoFill: "123456 आपोआप भरा",
+    smsSentTo: "SMS द्वारे पाठवलेला पडताळणी कोड:",
   },
   hi: {
+    brandName: "एग्रीनेक्सा",
     tagline: "स्मार्ट खेती. बेहतर भविष्य.",
     enterMobile: "मोबाइल नंबर दर्ज करें",
     enterMobileDesc: "आपके नंबर के सत्यापन के लिए हम 6-अंकों का OTP भेजेंगे।",
@@ -63,9 +70,9 @@ const LOGIN_STRINGS = {
     invalidMobile: "कृपया वैध 10 अंकों का मोबाइल नंबर दर्ज करें।",
     enter6Digits: "कृपया OTP के सभी 6 अंक दर्ज करें।",
     incorrectOtp: "गलत OTP. कृपया पुनः प्रयास करें।",
-    secureBadge: "🔒 सुरक्षित",
-    farmersBadge: "🌾 1 लाख+ किसान",
-    aiBadge: "🤖 AI-संचालित",
+    demoBadge: "डेमो मोड सक्रिय",
+    autoFill: "123456 स्वतः भरें",
+    smsSentTo: "SMS द्वारा भेजा गया सत्यापन कोड:",
   },
 };
 
@@ -74,19 +81,28 @@ const LOGIN_STRINGS = {
 // Farmer enters 10-digit Indian mobile number
 // ============================================================
 export default function MobileLogin({ onVerified }) {
-
   const [loginLang, setLoginLang] = useState(
-    () => localStorage.getItem("agrinexa_language") || "mr"
+    () => localStorage.getItem("agrinexa_language") || "en"
   );
   const strings = LOGIN_STRINGS[loginLang] || LOGIN_STRINGS.en;
 
   const [step, setStep] = useState("mobile"); // "mobile" | "otp"
-  const [mobile, setMobile] = useState("");
+  const [mobile, setMobile] = useState(() => {
+    const pending = sessionStorage.getItem("agrinexa_pending_mobile");
+    if (pending) {
+      sessionStorage.removeItem("agrinexa_pending_mobile");
+      return pending;
+    }
+    return "";
+  });
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [errorMsg, setErrorMsg] = useState("");
   const [loadingOtp, setLoadingOtp] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [verifying, setVerifying] = useState(false);
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [demoOtp, setDemoOtp] = useState("");
+  const [smsStatus, setSmsStatus] = useState(null);
 
   const otpRefs = useRef([]);
   const cooldownRef = useRef(null);
@@ -95,14 +111,6 @@ export default function MobileLogin({ onVerified }) {
     setLoginLang(newLang);
     localStorage.setItem("agrinexa_language", newLang);
   };
-
-  // Auto-start countdown when OTP screen shows
-  useEffect(() => {
-    if (step === "otp") {
-      startCooldown();
-    }
-    return () => clearInterval(cooldownRef.current);
-  }, [step]);
 
   const startCooldown = () => {
     setResendCooldown(30);
@@ -118,97 +126,155 @@ export default function MobileLogin({ onVerified }) {
     }, 1000);
   };
 
-  const [debugOtp, setDebugOtp] = useState("");
-  const [smsStatus, setSmsStatus] = useState(null);
-
-  // Validate 10-digit Indian mobile number
-  const isValidMobile = (num) => /^[6-9]\d{9}$/.test(num.trim());
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => clearInterval(cooldownRef.current);
+  }, []);
 
   const handleSendOtp = async (e) => {
     if (e) e.preventDefault();
     setErrorMsg("");
 
-    if (!isValidMobile(mobile)) {
-      setErrorMsg("Please enter a valid 10-digit Indian mobile number.");
+    const parsed = parseIndianMobile(mobile);
+    if (!parsed.isValid) {
+      setErrorMsg(strings.invalidMobile);
       return;
     }
 
+    const cleanMobile = parsed.national10;
+
     try {
       setLoadingOtp(true);
-      const cleanMobile = mobile.trim();
 
-      // Call Backend OTP Service
-      let otpReceived = "";
-      try {
-        const res = await fetch("http://127.0.0.1:8000/api/auth/send-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mobile: cleanMobile }),
-        });
+      const res = await apiFetch("/api/auth/send-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile: cleanMobile }),
+      });
 
-        if (res.ok) {
-          const data = await res.json();
-          if (data.debug_otp) {
-            otpReceived = data.debug_otp;
-            setDebugOtp(data.debug_otp);
-          }
-          setSmsStatus(data.sms_sent ? "Sent via SMS" : "Simulator mode");
-        } else {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.detail || "Server failed to send OTP.");
-        }
-      } catch (backendErr) {
-        console.warn("Backend OTP service unavailable, falling back to local demo:", backendErr);
-        // Fallback simulation for offline testing
-        otpReceived = "123456";
-        setDebugOtp("123456");
-        setSmsStatus("Demo mode");
+      if (res.ok) {
+        const data = await res.json();
+        const demoActive = Boolean(data.is_demo || data.demo_otp);
+        setIsDemoMode(demoActive);
+        setDemoOtp(data.demo_otp || (demoActive ? "123456" : ""));
+        setSmsStatus(demoActive ? "Demo Mode" : (data.status || "SMS Sent"));
+
+        // Store mobile for session
+        sessionStorage.setItem("agrinexa_pending_mobile", cleanMobile);
+
+        setStep("otp");
+        setOtp(["", "", "", "", "", ""]);
+        startCooldown();
+        setTimeout(() => otpRefs.current[0]?.focus(), 120);
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || "Server failed to send OTP. Please try again.");
       }
-
-      // Store mobile for session
-      sessionStorage.setItem("agrinexa_pending_mobile", cleanMobile);
-
-      setStep("otp");
-      setOtp(["", "", "", "", "", ""]);
-      setTimeout(() => otpRefs.current[0]?.focus(), 100);
     } catch (err) {
-      setErrorMsg(err.message || "Could not send OTP. Please try again.");
+      setErrorMsg(err.message || "Could not send OTP. Please check your connection.");
     } finally {
       setLoadingOtp(false);
     }
   };
 
   const handleOtpChange = (value, index) => {
-    if (!/^\d?$/.test(value)) return;
+    // Only accept numeric digit
+    const cleaned = value.replace(/\D/g, "");
+    if (!cleaned) {
+      const updated = [...otp];
+      updated[index] = "";
+      setOtp(updated);
+      return;
+    }
+
     const updated = [...otp];
-    updated[index] = value;
+    // If user pasted or multi-typed into input
+    if (cleaned.length > 1) {
+      const chars = cleaned.split("");
+      chars.forEach((c, i) => {
+        if (index + i < 6) {
+          updated[index + i] = c;
+        }
+      });
+      setOtp(updated);
+      setErrorMsg("");
+      const nextIdx = Math.min(index + chars.length, 5);
+      otpRefs.current[nextIdx]?.focus();
+
+      if (updated.every((d) => d && d.length === 1) && updated.join("").length === 6) {
+        setTimeout(() => handleVerifyOtp(updated.join("")), 100);
+      }
+      return;
+    }
+
+    updated[index] = cleaned;
     setOtp(updated);
     setErrorMsg("");
 
-    if (value && index < 5) {
+    if (index < 5) {
       otpRefs.current[index + 1]?.focus();
     }
-    // Auto-submit when all 6 filled
-    if (value && index === 5) {
-      const fullOtp = [...updated].join("");
-      if (fullOtp.length === 6) {
-        setTimeout(() => handleVerifyOtp(fullOtp), 100);
+
+    // Auto-verify when all 6 filled
+    if (updated.every((d) => d && d.length === 1) && updated.join("").length === 6) {
+      setTimeout(() => handleVerifyOtp(updated.join("")), 100);
+    }
+  };
+
+  const handleOtpPaste = (e, index) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "");
+    if (!pasted) return;
+
+    const startIdx = pasted.length >= 6 ? 0 : index;
+    const updated = [...otp];
+    const chars = pasted.slice(0, 6 - startIdx).split("");
+    chars.forEach((c, i) => {
+      if (startIdx + i < 6) {
+        updated[startIdx + i] = c;
       }
+    });
+
+    setOtp(updated);
+    setErrorMsg("");
+    const nextIdx = Math.min(startIdx + chars.length, 5);
+    otpRefs.current[nextIdx]?.focus();
+
+    if (updated.every((d) => d && d.length === 1) && updated.join("").length === 6) {
+      setTimeout(() => handleVerifyOtp(updated.join("")), 100);
     }
   };
 
   const handleOtpKeyDown = (e, index) => {
-    if (e.key === "Backspace" && !otp[index] && index > 0) {
+    if (e.key === "Backspace") {
+      if (!otp[index] && index > 0) {
+        e.preventDefault();
+        const updated = [...otp];
+        updated[index - 1] = "";
+        setOtp(updated);
+        otpRefs.current[index - 1]?.focus();
+      } else if (otp[index]) {
+        e.preventDefault();
+        const updated = [...otp];
+        updated[index] = "";
+        setOtp(updated);
+      }
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      e.preventDefault();
       otpRefs.current[index - 1]?.focus();
+    } else if (e.key === "ArrowRight" && index < 5) {
+      e.preventDefault();
+      otpRefs.current[index + 1]?.focus();
     }
   };
 
   const handleQuickFill = () => {
-    if (debugOtp && debugOtp.length === 6) {
-      const digits = debugOtp.split("");
-      setOtp(digits);
-      setTimeout(() => handleVerifyOtp(debugOtp), 150);
-    }
+    const code = demoOtp || "123456";
+    const digits = code.split("");
+    setOtp(digits);
+    setErrorMsg("");
+    otpRefs.current[5]?.focus();
+    setTimeout(() => handleVerifyOtp(code), 120);
   };
 
   const handleVerifyOtp = async (rawOtp) => {
@@ -216,7 +282,7 @@ export default function MobileLogin({ onVerified }) {
     setErrorMsg("");
 
     if (enteredOtp.length < 6) {
-      setErrorMsg("Please enter all 6 digits of the OTP.");
+      setErrorMsg(strings.enter6Digits);
       return;
     }
 
@@ -224,37 +290,27 @@ export default function MobileLogin({ onVerified }) {
       setVerifying(true);
       const cleanMobile = sessionStorage.getItem("agrinexa_pending_mobile") || mobile.trim();
 
-      // Call Backend Verify OTP
-      let verified = false;
-      try {
-        const res = await fetch("http://127.0.0.1:8000/api/auth/verify-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mobile: cleanMobile, otp: enteredOtp }),
-        });
+      const res = await apiFetch("/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile: cleanMobile, otp: enteredOtp }),
+      });
 
-        if (res.ok) {
-          verified = true;
-        } else {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.detail || "Incorrect OTP. Please try again.");
-        }
-      } catch (backendErr) {
-        // If backend fails due to network, fallback to offline demo acceptance
-        if (backendErr.message && backendErr.message.includes("Incorrect OTP")) {
-          throw backendErr;
-        }
-        console.warn("Backend verify unavailable, demo verified:", backendErr);
-        verified = true;
-      }
-
-      if (verified) {
+      if (res.ok) {
+        const authData = await res.json();
         sessionStorage.removeItem("agrinexa_pending_mobile");
-        onVerified(cleanMobile);
+        onVerified({
+          mobile: authData?.mobile || cleanMobile,
+          accountExists: Boolean(authData?.account_exists),
+          isProfileComplete: Boolean(authData?.is_profile_complete),
+          farmer: authData?.farmer || null,
+        });
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || strings.incorrectOtp);
       }
     } catch (err) {
-      setErrorMsg(err.message || "Incorrect OTP. Please check and try again.");
-      setOtp(["", "", "", "", "", ""]);
+      setErrorMsg(err.message || strings.incorrectOtp);
       otpRefs.current[0]?.focus();
     } finally {
       setVerifying(false);
@@ -265,18 +321,18 @@ export default function MobileLogin({ onVerified }) {
     if (resendCooldown > 0) return;
     setOtp(["", "", "", "", "", ""]);
     setErrorMsg("");
-    startCooldown();
     handleSendOtp();
-    setTimeout(() => otpRefs.current[0]?.focus(), 100);
   };
 
   const handleChangeMobile = () => {
+    clearInterval(cooldownRef.current);
+    setResendCooldown(0);
     setStep("mobile");
     setOtp(["", "", "", "", "", ""]);
-    setDebugOtp("");
     setErrorMsg("");
-    clearInterval(cooldownRef.current);
   };
+
+  const isOtpComplete = otp.every((d) => d && d.trim().length === 1) && otp.join("").length === 6;
 
   return (
     <div className="auth-page">
@@ -287,37 +343,39 @@ export default function MobileLogin({ onVerified }) {
       </div>
 
       <div className="auth-card-wrapper">
-        {/* Brand Header */}
-        <div className="auth-header-row">
-          <div className="auth-brand">
-            <div className="auth-brand-icon">🌱</div>
-            <div>
-              <h1 className="auth-brand-name">Agrinexa AI</h1>
-              <p className="auth-brand-tagline">{strings.tagline}</p>
+        <div className="auth-card">
+          {/* ── Top: Brand + Language Selector ── */}
+          <div className="auth-card-top">
+            <div className="auth-brand-block">
+              <AgrinexaLogo height={56} alt={getTranslation(loginLang, "brandName")} />
+              <div>
+                <h1 className="auth-brand-name">{getTranslation(loginLang, "brandName")}</h1>
+                <p className="auth-brand-tagline">{getTranslation(loginLang, "tagline")}</p>
+              </div>
+            </div>
+            <div className="auth-lang-switch">
+              {[
+                { code: "mr", label: "मराठी" },
+                { code: "hi", label: "हिन्दी" },
+                { code: "en", label: "EN" },
+              ].map((l) => (
+                <button
+                  key={l.code}
+                  type="button"
+                  className={`auth-lang-btn ${loginLang === l.code ? "active" : ""}`}
+                  onClick={() => handleLangChange(l.code)}
+                >
+                  {l.label}
+                </button>
+              ))}
             </div>
           </div>
-          <div className="auth-lang-switch">
-            {[
-              { code: "mr", label: "मराठी" },
-              { code: "hi", label: "हिन्दी" },
-              { code: "en", label: "EN" },
-            ].map((l) => (
-              <button
-                key={l.code}
-                type="button"
-                className={`auth-lang-btn ${loginLang === l.code ? "active" : ""}`}
-                onClick={() => handleLangChange(l.code)}
-              >
-                {l.label}
-              </button>
-            ))}
-          </div>
-        </div>
 
-        <div className="auth-card">
+          <div className="auth-card-divider" />
+
           {step === "mobile" ? (
             <>
-              {/* Mobile Entry Step */}
+              {/* ── Mobile Entry Step ── */}
               <div className="auth-step-header">
                 <div className="auth-step-icon-wrap">📱</div>
                 <h2 className="auth-step-title">{strings.enterMobile}</h2>
@@ -342,13 +400,12 @@ export default function MobileLogin({ onVerified }) {
                     className="mobile-number-input"
                     placeholder={strings.placeholder}
                     value={mobile}
-                    maxLength={10}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
+                    maxLength={16}
+                    inputMode="tel"
                     autoComplete="tel"
                     autoFocus
                     onChange={(e) => {
-                      const val = e.target.value.replace(/\D/g, "");
+                      const val = e.target.value.replace(/[^\d+\s-]/g, "");
                       setMobile(val);
                       setErrorMsg("");
                     }}
@@ -361,7 +418,7 @@ export default function MobileLogin({ onVerified }) {
                 <button
                   type="submit"
                   className="auth-primary-btn"
-                  disabled={loadingOtp || mobile.length < 10}
+                  disabled={loadingOtp || !isValidIndianMobile(mobile)}
                 >
                   {loadingOtp ? (
                     <span className="auth-btn-loader">
@@ -373,15 +430,10 @@ export default function MobileLogin({ onVerified }) {
                   )}
                 </button>
               </form>
-
-              <div className="auth-mock-notice">
-                <span>🔒</span>
-                <span>{loginLang === "mr" ? "डेमो मोड: खालील OTP वापरा किंवा SMS तपासा" : loginLang === "hi" ? "डेमो मोड: नीचे दिया गया OTP उपयोग करें" : "Demo mode: Use quick-fill code below"}</span>
-              </div>
             </>
           ) : (
             <>
-              {/* OTP Verification Step */}
+              {/* ── OTP Verification Step ── */}
               <div className="auth-step-header">
                 <div className="auth-step-icon-wrap">🔐</div>
                 <h2 className="auth-step-title">{strings.verifyTitle}</h2>
@@ -397,49 +449,32 @@ export default function MobileLogin({ onVerified }) {
                   </div>
                 )}
 
-                {debugOtp && (
-                  <div
-                    style={{
-                      margin: "0 0 16px 0",
-                      padding: "10px 14px",
-                      background: "rgba(34, 197, 94, 0.12)",
-                      border: "1px solid rgba(34, 197, 94, 0.3)",
-                      borderRadius: "10px",
-                      fontSize: "13px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      color: "#166534",
-                    }}
-                  >
+                {/* Demo Mode Banner (only when demo mode active) */}
+                {isDemoMode && (
+                  <div className="auth-debug-otp-banner" role="status" aria-live="polite">
                     <span>
-                      🔑 <strong>OTP:</strong> {debugOtp} <span style={{ opacity: 0.8, fontSize: "11px" }}>({smsStatus || "Ready"})</span>
+                      🧪 <strong>{strings.demoBadge}:</strong> OTP{" "}
+                      <strong className="demo-otp-number">{demoOtp || "123456"}</strong>
                     </span>
                     <button
                       type="button"
+                      className="auth-autofill-btn"
                       onClick={handleQuickFill}
-                      style={{
-                        background: "#166534",
-                        color: "#fff",
-                        border: "none",
-                        padding: "4px 10px",
-                        borderRadius: "6px",
-                        fontSize: "12px",
-                        cursor: "pointer",
-                        fontWeight: 600,
-                      }}
                     >
-                      {loginLang === "mr" ? "आपोआप भरा" : loginLang === "hi" ? "स्वतः भरें" : "Auto-fill"}
+                      {strings.autoFill}
                     </button>
                   </div>
                 )}
 
+                {/* Real SMS Mode Status (when real SMS is active) */}
+                {!isDemoMode && (
+                  <div className="auth-sms-notice-banner" role="status">
+                    <span>📲 {strings.smsSentTo} <strong>+91 {mobile}</strong></span>
+                  </div>
+                )}
+
                 {/* 6-Box OTP Input */}
-                <div
-                  className="otp-boxes-row"
-                  role="group"
-                  aria-label="Enter 6-digit OTP"
-                >
+                <div className="otp-boxes-row" role="group" aria-label="Enter 6-digit OTP">
                   {otp.map((digit, i) => (
                     <input
                       key={i}
@@ -447,12 +482,15 @@ export default function MobileLogin({ onVerified }) {
                       type="text"
                       className={`otp-box ${digit ? "filled" : ""} ${errorMsg ? "error" : ""}`}
                       inputMode="numeric"
+                      pattern="[0-9]*"
                       maxLength={1}
                       value={digit}
                       onChange={(e) => handleOtpChange(e.target.value, i)}
+                      onPaste={(e) => handleOtpPaste(e, i)}
                       onKeyDown={(e) => handleOtpKeyDown(e, i)}
                       onFocus={(e) => e.target.select()}
                       aria-label={`OTP digit ${i + 1}`}
+                      autoComplete={i === 0 ? "one-time-code" : "off"}
                     />
                   ))}
                 </div>
@@ -461,7 +499,7 @@ export default function MobileLogin({ onVerified }) {
                   type="button"
                   className="auth-primary-btn"
                   onClick={() => handleVerifyOtp()}
-                  disabled={verifying || otp.join("").length < 6}
+                  disabled={verifying || !isOtpComplete}
                 >
                   {verifying ? (
                     <span className="auth-btn-loader">
@@ -479,13 +517,12 @@ export default function MobileLogin({ onVerified }) {
                     type="button"
                     className="auth-link-btn"
                     onClick={handleResend}
-                    disabled={resendCooldown > 0}
+                    disabled={resendCooldown > 0 || loadingOtp}
                   >
                     {resendCooldown > 0
                       ? `${strings.resendIn} ${resendCooldown}s`
                       : strings.resend}
                   </button>
-
                   <button
                     type="button"
                     className="auth-link-btn"
@@ -495,20 +532,8 @@ export default function MobileLogin({ onVerified }) {
                   </button>
                 </div>
               </div>
-
-              <div className="auth-mock-notice">
-                <span>🔒</span>
-                <span>{loginLang === "mr" ? "डेमो मोड: कोणताही ६-अंकी OTP चालेल" : loginLang === "hi" ? "डेमो मोड: कोई भी 6-अंकीय OTP मान्य है" : "Demo mode: Any 6-digit OTP will be accepted"}</span>
-              </div>
             </>
           )}
-        </div>
-
-        {/* Trust Badges */}
-        <div className="auth-trust-row">
-          <span className="auth-trust-badge">{strings.secureBadge}</span>
-          <span className="auth-trust-badge">{strings.farmersBadge}</span>
-          <span className="auth-trust-badge">{strings.aiBadge}</span>
         </div>
       </div>
     </div>
