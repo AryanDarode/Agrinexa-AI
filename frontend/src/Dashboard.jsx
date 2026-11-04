@@ -18,6 +18,7 @@ import { XIcon, LeafIcon, CalendarIcon } from "./components/common/Icons";
 import CropJourneyCard from "./components/dashboard/CropJourneyCard";
 import EmptyJourneyCard from "./components/dashboard/EmptyJourneyCard";
 import FullJourneyModal from "./components/crops/FullJourneyModal";
+import CropReviewModal from "./components/crops/CropReviewModal";
 import translations from "./translations";
 import { getCropDisplayName } from "./utils/agriculturalI18n";
 import { apiFetch } from "./utils/apiConfig";
@@ -37,6 +38,9 @@ export default function Dashboard({
   const [activeJourneys, setActiveJourneys] = useState([]);
   const [loadingJourneys, setLoadingJourneys] = useState(true);
   const [selectedJourneyModal, setSelectedJourneyModal] = useState(null);
+
+  // Pending crop plan from Next Crop Advisor
+  const [pendingPlanCrop, setPendingPlanCrop] = useState(null); // { cropName, season }
 
 
   // Sync initialFarmerDetails if changed
@@ -704,7 +708,13 @@ export default function Dashboard({
               language={language}
               onRecordAdded={(newRec) => setFarmRecords((prev) => [newRec, ...prev])}
               onRefreshJourneys={fetchJourneys}
-              onNavigateToCrops={() => setActiveTab("crops")}
+              onNavigateToCrops={(cropName, season) => {
+                if (cropName) {
+                  setPendingPlanCrop({ cropName, season });
+                } else {
+                  setActiveTab("crops");
+                }
+              }}
             />
           )}
 
@@ -840,6 +850,34 @@ export default function Dashboard({
             );
           }}
           onClose={() => setSelectedJourneyModal(null)}
+        />
+      )}
+
+      {/* Plan This Crop Modal — opened from Next Crop Advisor */}
+      {pendingPlanCrop && (
+        <CropReviewModal
+          cropData={{
+            Crop: pendingPlanCrop.cropName,
+            Final_Score: 80,
+            Historical_Score: 80
+          }}
+          district={farmerDetails?.location}
+          season={pendingPlanCrop.season || farmerDetails?.season || "Kharif"}
+          farmerId={farmerDetails?.id}
+          language={language}
+          onConfirmed={(newJourney) => {
+            setPendingPlanCrop(null);
+            setActiveJourneys([newJourney]);
+            setFarmerDetails((prev) => ({
+              ...prev,
+              crop: newJourney.crop_name,
+              sowingDate: newJourney.sowing_date,
+              farmingMode: newJourney.farming_mode
+            }));
+            fetchJourneys();
+            setActiveTab("dashboard");
+          }}
+          onClose={() => setPendingPlanCrop(null)}
         />
       )}
 

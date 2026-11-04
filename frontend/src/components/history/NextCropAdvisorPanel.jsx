@@ -1,3 +1,4 @@
+import CropIcon from "../common/CropIcon";
 /**
  * Agrinexa — Next Crop & Soil Recovery Advisor Panel
  * ====================================================
@@ -120,9 +121,10 @@ function EvidenceBadge({ source, label, t }) {
 // ============================================================================
 function RecommendationCard({ rec, rank, t, onPlanCrop, language, isAlternative = false }) {
   const [expanded, setExpanded] = useState(rank === 1 && !isAlternative);
+  const [planning, setPlanning] = useState(false);
   const rankLabel = isAlternative
-    ? `#${rank}`
-    : (t[RANK_LABELS[rank - 1]] || `#${rank}`);
+    ? `${rank}`
+    : (t[RANK_LABELS[rank - 1]] || `${rank}`);
   const rotBoost = rec.rotation_adjustment;
   const hasBoost = rotBoost !== 0;
   const nutrient = rec.nutrient_assessment || {};
@@ -162,13 +164,16 @@ function RecommendationCard({ rec, rank, t, onPlanCrop, language, isAlternative 
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />
           ) : (
-            <span style={{ fontSize: "28px" }}>{getCropEmoji(rec.crop)}</span>
+            <CropIcon crop={rec.crop} size={36} />
           )}
           <span style={{
-            position: "absolute", bottom: 2, right: 2, fontSize: "10px",
-            background: "rgba(0,0,0,0.6)", color: "#fff", padding: "1px 4px", borderRadius: "4px", fontWeight: 700
+            position: "absolute", top: 4, left: 4, minWidth: "22px", height: "22px", padding: "0 4px",
+            background: "#F4C95D", color: "#124B35", border: "1.5px solid #FFFFFF", borderRadius: "9999px",
+            fontSize: "11px", fontWeight: 700,
+            display: "inline-flex", alignItems: "center", justifyContent: "center", lineHeight: 1,
+            boxShadow: "0 2px 5px rgba(0,0,0,0.18)", boxSizing: "border-box"
           }}>
-            #{rank}
+            {rank}
           </span>
         </div>
 
@@ -395,17 +400,27 @@ function RecommendationCard({ rec, rank, t, onPlanCrop, language, isAlternative 
 
           {/* Plan this crop button */}
           <button
-            onClick={() => onPlanCrop(rec.crop, rec.target_season)}
+            disabled={planning}
+            onClick={async () => {
+              setPlanning(true);
+              try {
+                await onPlanCrop(rec.crop, rec.target_season);
+              } finally {
+                setPlanning(false);
+              }
+            }}
             style={{
               width: "100%", padding: "12px", borderRadius: "12px", border: "none",
               background: rank === 1 && !isAlternative ? "var(--color-success, #16a34a)" : "var(--color-primary, #2e7d32)",
-              color: "#fff", fontSize: "14px", fontWeight: 700, cursor: "pointer",
+              color: "#fff", fontSize: "14px", fontWeight: 700,
+              cursor: planning ? "not-allowed" : "pointer",
+              opacity: planning ? 0.75 : 1,
               transition: "opacity 0.2s", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px"
             }}
-            onMouseEnter={e => e.currentTarget.style.opacity = "0.88"}
-            onMouseLeave={e => e.currentTarget.style.opacity = "1"}
+            onMouseEnter={e => { if (!planning) e.currentTarget.style.opacity = "0.88"; }}
+            onMouseLeave={e => { if (!planning) e.currentTarget.style.opacity = "1"; }}
           >
-            🌱 {t.plantThisCropBtn || "Plan This Crop"}
+            {planning ? `⏳ ${t.planningBtn || "Planning..."}` : `🌱 ${t.plantThisCropBtn || "Plan This Crop"}`}
           </button>
         </div>
       )}
@@ -554,7 +569,7 @@ export default function NextCropAdvisorPanel({
             {t.previousCropLabel}
           </div>
           <div style={{ fontSize: "16px", fontWeight: 700, color: "var(--color-text-primary, #1e293b)" }}>
-            {getCropEmoji(prevCycle.crop_name)} {prevCycle.crop_name || "—"}
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}><CropIcon crop={prevCycle.crop_name} size={22} /><span>{prevCycle.crop_name || "—"}</span></span>
           </div>
           <div style={{ fontSize: "12px", color: "var(--color-text-secondary, #64748b)" }}>
             {prevCycle.crop_family}

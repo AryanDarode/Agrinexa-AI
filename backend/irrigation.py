@@ -1,5 +1,5 @@
 # ==========================================
-# AGRINEXA AI - IRRIGATION RECOMMENDATION
+# AGRINEXA - IRRIGATION RECOMMENDATION
 # ==========================================
 
 

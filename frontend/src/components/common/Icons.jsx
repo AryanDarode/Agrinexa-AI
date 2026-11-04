@@ -81,6 +81,19 @@ export function Icon({ name, size = 20, strokeWidth = 1.75, color = "currentColo
         <polyline points="9 22 9 12 15 12 15 22" />
       </svg>
     ),
+    house: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <polyline points="9 22 9 12 15 12 15 22" />
+      </svg>
+    ),
+    history: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+        <path d="M12 7v5l4 2" />
+      </svg>
+    ),
     crops: (
       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
         <path d="M12 2a10 10 0 0 0-10 10c0 4.4 2.9 8.2 7 9.5V13a3 3 0 0 1 3-3h1a3 3 0 0 1 3 3v8.5c4.1-1.3 7-5.1 7-9.5A10 10 0 0 0 12 2z" />
@@ -192,6 +205,14 @@ export function Icon({ name, size = 20, strokeWidth = 1.75, color = "currentColo
     refresh: (
       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
         <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+      </svg>
+    ),
+    refreshCw: (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+        <path d="M21 3v5h-5" />
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+        <path d="M3 21v-5h5" />
       </svg>
     ),
     close: (
@@ -314,6 +335,10 @@ const makeIcon = (name) =>
     return <Icon name={name} size={size} color={color} strokeWidth={strokeWidth} className={className} {...props} />;
   };
 
+export const HouseIcon       = makeIcon("house");
+export const HomeIcon        = makeIcon("home");
+export const SproutIcon      = makeIcon("sprout");
+export const HistoryIcon     = makeIcon("history");
 export const LeafIcon        = makeIcon("sprout");
 export const BotIcon         = makeIcon("bot");
 export const UserIcon        = makeIcon("user");
@@ -343,5 +368,7 @@ export const LogOutIcon      = makeIcon("logOut");
 export const GlobeIcon       = makeIcon("globe");
 export const SunIcon         = makeIcon("sun");
 export const SettingsIcon    = makeIcon("settings");
+export const RefreshCwIcon    = makeIcon("refreshCw");
+export const RefreshIcon      = makeIcon("refresh");
 
 

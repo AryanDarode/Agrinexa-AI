@@ -63,7 +63,7 @@ export default function EmptyJourneyCard({
             icon={<LeafIcon size={18} />}
             onClick={onBrowseCrops}
           >
-            {isMr ? "शिफारस केलेली पिके पहा →" : isHi ? "अनुशंसित फसलें देखें →" : "Browse Recommended Crops →"}
+            {isMr ? "शिफारस केलेली पिके →" : isHi ? "अनुशंसित फसलें →" : "Recommended Crops →"}
           </Button>
         </div>
       </div>

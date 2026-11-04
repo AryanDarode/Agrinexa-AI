@@ -1,3 +1,5 @@
+import CropIcon from "../common/CropIcon";
+import { CropCyclesIcon, ActiveCropsIcon, HarvestsIcon, TotalYieldIcon } from "../common/DashboardStatIcons";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import NextCropAdvisorPanel from "./NextCropAdvisorPanel";
 import Card from "../common/Card";
@@ -19,7 +21,8 @@ import {
   AlertTriangleIcon,
   ChevronRightIcon,
   LeafIcon,
-  MapPinIcon
+  MapPinIcon,
+  RefreshCwIcon
 } from "../common/Icons";
 import { getCropDisplayName, getSeasonDisplayName } from "../../utils/agriculturalI18n";
 import { apiFetch } from "../../utils/apiConfig";
@@ -451,7 +454,9 @@ export default function FarmHistoryView({
       {/* 2. Top Statistics Overview Bar */}
       <div className="history-stats-grid">
         <div className="history-stat-card">
-          <div className="stat-card-icon stat-icon-total">🌾</div>
+          <div className="stat-card-icon stat-icon-total">
+            <CropCyclesIcon size={32} />
+          </div>
           <div className="stat-card-info">
             <span className="stat-card-value">{stats.total_cycles}</span>
             <span className="stat-card-label">{t.totalCyclesLabel || "Total Cycles"}</span>
@@ -459,7 +464,9 @@ export default function FarmHistoryView({
         </div>
 
         <div className="history-stat-card">
-          <div className="stat-card-icon stat-icon-active">🌱</div>
+          <div className="stat-card-icon stat-icon-active">
+            <ActiveCropsIcon size={32} />
+          </div>
           <div className="stat-card-info">
             <span className="stat-card-value">{stats.active_cycles}</span>
             <span className="stat-card-label">{t.activeCyclesLabel || "Active Crops"}</span>
@@ -467,7 +474,9 @@ export default function FarmHistoryView({
         </div>
 
         <div className="history-stat-card">
-          <div className="stat-card-icon stat-icon-harvested">🚜</div>
+          <div className="stat-card-icon stat-icon-harvested">
+            <HarvestsIcon size={32} />
+          </div>
           <div className="stat-card-info">
             <span className="stat-card-value">{stats.completed_cycles}</span>
             <span className="stat-card-label">{t.completedHarvestsLabel || "Completed Harvests"}</span>
@@ -475,7 +484,9 @@ export default function FarmHistoryView({
         </div>
 
         <div className="history-stat-card">
-          <div className="stat-card-icon stat-icon-yield">⚖️</div>
+          <div className="stat-card-icon stat-icon-yield">
+            <TotalYieldIcon size={32} />
+          </div>
           <div className="stat-card-info">
             <span className="stat-card-value">
               {stats.total_yield_kg > 0 ? `${stats.total_yield_kg.toLocaleString()} kg` : "—"}
@@ -563,14 +574,14 @@ export default function FarmHistoryView({
                 {/* Card Top Row */}
                 <div className="cycle-card-header">
                   <div className="cycle-title-group">
-                    <span className="cycle-crop-avatar">{cropEmoji}</span>
+                    <span className="cycle-crop-avatar"><CropIcon crop={cycle.crop_name} size={30} /></span>
                     <div>
                       <h3 className="cycle-crop-name">{cropDisplay}</h3>
-                      <div className="cycle-meta-row">
-                        <span className="cycle-plot-name">{cycle.plot_name || "Main Farm Plot"}</span>
-                        {cycle.district && <span className="cycle-meta-separator">•</span>}
-                        {cycle.district && <span className="cycle-district-tag">{cycle.district}</span>}
-                      </div>
+                      {cycle.district && (
+                        <div className="cycle-meta-row">
+                          <span className="cycle-district-tag">{cycle.district}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="cycle-status-wrap">
@@ -667,7 +678,9 @@ export default function FarmHistoryView({
                       title={t.viewAdvisorBtn || "View Next Crop Advice"}
                       onClick={() => setAdvisorCycle(cycle)}
                     >
-                      <span className="advisor-btn-icon">🔄</span>
+                      <span className="advisor-btn-icon">
+                        <RefreshCwIcon size={18} strokeWidth={2.4} />
+                      </span>
                       <span>{t.viewAdvisorBtn || "View Next Crop Advice"}</span>
                     </button>
                   </div>
@@ -795,7 +808,7 @@ export default function FarmHistoryView({
             <div className="history-modal-header">
               <div className="modal-title-wrap">
                 <span className="modal-icon-badge">
-                  {CROP_EMOJIS[selectedCycleForDetail.crop_name] || "🌱"}
+                  <CropIcon crop={selectedCycleForDetail.crop_name} size={36} />
                 </span>
                 <div>
                   <h3 className="modal-title">
@@ -847,16 +860,31 @@ export default function FarmHistoryView({
                   {/* Tasks Timeline */}
                   <div className="timeline-tasks-list">
                     {cycleDetailData.tasks?.map((task, idx) => {
-                      const isTaskDone = task.completed;
+                      const isTaskDone = Boolean(task.completed);
+                      const firstPendingTask = cycleDetailData.tasks?.find((t) => !t.completed);
+                      const isTaskActive = !isTaskDone && (task.status === "Due" || task.status === "Needs Attention" || task.id === firstPendingTask?.id);
+                      const sequenceNum = cycleDetailData.tasks?.findIndex((item) => item.id === task.id) + 1 || (idx + 1);
+
                       return (
-                        <div key={task.id || idx} className={`timeline-task-row ${isTaskDone ? "task-row-done" : ""}`}>
+                        <div key={task.id || idx} className={`timeline-task-row ${isTaskDone ? "task-row-done" : isTaskActive ? "task-row-active" : "task-row-upcoming"}`}>
                           <button
                             type="button"
-                            className={`timeline-checkbox-btn ${isTaskDone ? "checked" : ""}`}
+                            className={`timeline-step-badge ${
+                              isTaskDone
+                                ? "step-completed"
+                                : isTaskActive
+                                ? "step-active"
+                                : "step-upcoming"
+                            }`}
                             onClick={() => handleToggleTaskInModal(task.id, isTaskDone)}
-                            title={isTaskDone ? "Mark as pending" : "Mark as completed"}
+                            title={
+                              isTaskDone
+                                ? (language === "mr" ? "अपूर्ण म्हणून नोंदवा" : language === "hi" ? "अपूर्ण करें" : "Mark as pending")
+                                : (language === "mr" ? "पूर्ण झाले म्हणून नोंदवा ✓" : language === "hi" ? "पूर्ण चिह्नित करें ✓" : "Mark as completed ✓")
+                            }
+                            aria-label={`Step ${sequenceNum}: ${task.task_name}`}
                           >
-                            {isTaskDone ? <CheckIcon size={16} /> : null}
+                            <span className="step-number-text">{sequenceNum}</span>
                           </button>
 
                           <div className="timeline-task-details">

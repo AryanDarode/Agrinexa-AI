@@ -1,6 +1,6 @@
 import React from "react";
 import translations from "../../translations";
-import { BellIcon, BotIcon } from "../common/Icons";
+import { HouseIcon, SproutIcon, HistoryIcon, BellIcon, BotIcon } from "../common/Icons";
 import AgrinexaLogo from "../common/AgrinexaLogo";
 import FarmerAvatar from "../common/FarmerAvatar";
 
@@ -53,28 +53,40 @@ export default function TopNav({
             className={`nav-link-btn ${currentTab === "dashboard" ? "active" : ""}`}
             onClick={() => onTabChange("dashboard")}
           >
-            {t.home || "Dashboard"}
+            <span className="nav-icon-circle">
+              <HouseIcon size={16} strokeWidth={currentTab === "dashboard" ? 2.2 : 1.8} />
+            </span>
+            <span>{t.home || "Home"}</span>
           </button>
           <button
             type="button"
             className={`nav-link-btn ${currentTab === "crops" ? "active" : ""}`}
             onClick={() => onTabChange("crops")}
           >
-            {t.recommendedCrops || "Crops"}
+            <span className="nav-icon-circle">
+              <SproutIcon size={16} strokeWidth={currentTab === "crops" ? 2.2 : 1.8} />
+            </span>
+            <span>{t.recommendedCrops || "Crop Recommendations"}</span>
           </button>
           <button
             type="button"
             className={`nav-link-btn ${currentTab === "history" ? "active" : ""}`}
             onClick={() => onTabChange("history")}
           >
-            {t.farmHistory || "History"}
+            <span className="nav-icon-circle">
+              <HistoryIcon size={16} strokeWidth={currentTab === "history" ? 2.2 : 1.8} />
+            </span>
+            <span>{t.farmHistory || "My Farm History"}</span>
           </button>
           <button
             type="button"
             className={`nav-link-btn ${currentTab === "alerts" ? "active" : ""}`}
             onClick={() => onTabChange("alerts")}
           >
-            {t.alerts || "Alerts"}
+            <span className="nav-icon-circle">
+              <BellIcon size={16} strokeWidth={currentTab === "alerts" ? 2.2 : 1.8} />
+            </span>
+            <span>{t.alerts || "Alerts"}</span>
             {unreadAlertsCount > 0 && (
               <span className="nav-badge">{unreadAlertsCount}</span>
             )}

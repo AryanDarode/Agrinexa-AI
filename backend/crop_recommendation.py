@@ -178,15 +178,53 @@ district_season_counts[
 
 
 # ==========================================
-# SOIL PROFILE
+# DISTRICT ALIASES & NORMALIZATION
+# Maps new administrative names & common variants
 # ==========================================
 
+DISTRICT_ALIASES = {
+    "ahilyanagar": "ahmednagar",
+    "ahmednagar": "ahmednagar",
+    "chhatrapati sambhajinagar": "aurangabad",
+    "sambhajinagar": "aurangabad",
+    "aurangabad": "aurangabad",
+    "dharashiv": "osmanabad",
+    "osmanabad": "osmanabad",
+    "beed": "beed",
+    "bid": "beed",
+    "buldhana": "buldhana",
+    "buldana": "buldhana",
+    "gondia": "gondiya",
+    "gondiya": "gondiya",
+    "mumbai": "mumbai",
+    "raigad": "raigarh",
+}
+
+def clean_district_name(district: str) -> str:
+    """
+    Normalizes district names from user input, GPS reverse geocoding, or database.
+    Strips country/state suffixes (e.g. 'Pune, Maharashtra' -> 'pune').
+    Strips administrative tokens (e.g. 'Pune District' -> 'pune').
+    Maps known historical and administrative aliases.
+    """
+    if not district or not isinstance(district, str):
+        return ""
+    base = district.split(",")[0].strip()
+    raw = base.lower()
+    for suffix in [" district", " subdistrict", " taluka", " division", " city"]:
+        if raw.endswith(suffix):
+            raw = raw[:-len(suffix)].strip()
+    return DISTRICT_ALIASES.get(raw, raw)
+
 def get_soil_profile_by_color(district):
+    clean_dist = clean_district_name(district)
+    if not clean_dist:
+        return None
 
     district_data = fertilizer[
         fertilizer["District_Name"]
         .str.lower()
-        == district.strip().lower()
+        == clean_dist
     ].copy()
 
     if district_data.empty:
@@ -497,128 +535,219 @@ def get_soil_score(
 
 
 # ==========================================
+# REGIONAL AGRICULTURAL CALENDAR (MAHARASHTRA)
+# ==========================================
+
+REGIONAL_AGRICULTURAL_CALENDAR = {
+    "Kharif": {
+        "season": "Kharif",
+        "name_en": "Kharif (Monsoon)",
+        "name_mr": "खरीप (पावसाळी)",
+        "name_hi": "खरीफ (मानसून)",
+        "months": [6, 7, 8, 9, 10],
+        "sowing_window": "June - July",
+        "harvesting_window": "September - October",
+        "description": "Monsoon rainy season. Primary rainfed cropping window in Maharashtra.",
+        "dominant_crops": ["Soybean", "Cotton", "Rice", "Maize", "Tur", "Groundnut", "Moong", "Urad"]
+    },
+    "Rabi": {
+        "season": "Rabi",
+        "name_en": "Rabi (Winter)",
+        "name_mr": "रब्बी (हिवाळी)",
+        "name_hi": "रबी (सर्दियों)",
+        "months": [10, 11, 12, 1, 2, 3],
+        "sowing_window": "October - November",
+        "harvesting_window": "February - March",
+        "description": "Winter post-monsoon cropping season with residual soil moisture and irrigation.",
+        "dominant_crops": ["Wheat", "Gram", "Jowar", "Onion"]
+    },
+    "Summer": {
+        "season": "Summer",
+        "name_en": "Summer (Zaid)",
+        "name_mr": "उन्हाळी (झायेद)",
+        "name_hi": "ग्रीष्मकालीन (जायद)",
+        "months": [3, 4, 5, 6],
+        "sowing_window": "February - March",
+        "harvesting_window": "May - June",
+        "description": "Hot-weather summer cropping season requiring assured irrigation.",
+        "dominant_crops": ["Groundnut", "Moong", "Maize"]
+    },
+    "Whole Year": {
+        "season": "Whole Year",
+        "name_en": "Whole Year (Annual/Perennial)",
+        "name_mr": "बारमाही",
+        "name_hi": "पूरे साल",
+        "months": list(range(1, 13)),
+        "sowing_window": "Year-round / Perennial",
+        "harvesting_window": "Annual cycle (10-18 months)",
+        "description": "Perennial and annual commercial cash crops.",
+        "dominant_crops": ["Sugarcane", "Turmeric", "Ginger"]
+    }
+}
+
+SCORE_DISCLAIMER = (
+    "The suitability score is an agronomic recommendation ranking combining historical "
+    "district production patterns (70%) and soil compatibility (30%). "
+    "It is a recommendation score, NOT a mathematical probability of crop success."
+)
+
+def get_regional_calendar_season(month=None):
+    from datetime import datetime
+    if month is None:
+        month = datetime.now().month
+
+    month_names = ["", "January", "February", "March", "April", "May", "June", 
+                   "July", "August", "September", "October", "November", "December"]
+    curr_month_name = month_names[month] if 1 <= month <= 12 else "Current Period"
+
+    # Maharashtra Agro-Climatic Calendar mapping:
+    # June to September: Kharif
+    # October: Transitional (Mid/Late Oct is start of Rabi sowing)
+    # November to February: Rabi
+    # March to May: Summer
+    if 6 <= month <= 9:
+        matched = "Kharif"
+    elif month in [10, 11, 12, 1, 2]:
+        matched = "Rabi"
+    else:
+        matched = "Summer"
+
+    info = REGIONAL_AGRICULTURAL_CALENDAR[matched]
+    return {
+        "matched_season": matched,
+        "month_number": month,
+        "month_name": curr_month_name,
+        "sowing_window": info["sowing_window"],
+        "description": info["description"],
+        "explanation": (
+            f"You selected 'Not sure'. Based on the regional agricultural calendar for Maharashtra in {curr_month_name}, "
+            f"the active cropping window is {info['name_en']} (Sowing: {info['sowing_window']}). "
+            f"This season was determined from regional agro-climatic calendar data rather than silently invented. "
+            f"If you plan to sow in a different season, you can select that season directly."
+        )
+    }
+
+# ==========================================
 # FINAL CROP RECOMMENDATION
 # ==========================================
 
 def final_crop_recommendation(
     district,
     season,
-    top_n=5
+    top_n=5,
+    month=None,
+    allow_regional_fallback=True
 ):
+    norm_season = (season or "").strip()
+    is_not_sure = norm_season.lower() in [
+        "not sure", "not_sure", "unknown", "none", "", "notsure", "null", "undefined"
+    ]
+
+    calendar_guidance = None
+    if is_not_sure:
+        calendar_info = get_regional_calendar_season(month)
+        target_season = calendar_info["matched_season"]
+        calendar_guidance = calendar_info
+    else:
+        target_season = norm_season
+
+    clean_dist = clean_district_name(district)
 
     data = district_season_counts[
         (
             district_season_counts[
                 "District_Name"
             ].str.lower()
-            == district.strip().lower()
+            == clean_dist
         )
         &
         (
             district_season_counts[
                 "Season"
             ].str.lower()
-            == season.strip().lower()
+            == target_season.lower()
         )
     ].copy()
 
+    evidence_source = "district_history"
+    evidence_label = f"Local historical records for {clean_dist.title() if clean_dist else district} ({target_season})"
+
+    # Tier 2: Regional Fallback if local district records are absent for this season
+    if data.empty and allow_regional_fallback:
+        regional_season = maharashtra_data[
+            maharashtra_data["Season"].str.lower() == target_season.lower()
+        ]
+        if not regional_season.empty:
+            crop_counts = regional_season.groupby("Crop").size().reset_index(name="Records")
+            total_recs = crop_counts["Records"].sum()
+            crop_counts["Suitability_Percentage"] = (crop_counts["Records"] / total_recs) * 100
+            crop_counts["District_Name"] = "Maharashtra (Regional)"
+            crop_counts["Season"] = target_season
+            data = crop_counts
+            evidence_source = "regional_history"
+            evidence_label = f"Maharashtra regional historical records ({target_season})"
 
     if data.empty:
+        available_seasons = district_season_counts[
+            district_season_counts["District_Name"].str.lower() == clean_dist
+        ]["Season"].unique().tolist()
 
         return {
-
             "Status": "Error",
-
-            "Message":
-                "No historical data found for this district and season."
+            "Message": (
+                f"No historical data found for {district} in season '{target_season}'. "
+                "Crop suitability strictly depends on verified regional records."
+            ),
+            "District": district,
+            "Requested_Season": season,
+            "Target_Season": target_season,
+            "Available_Seasons": available_seasons,
+            "Calendar_Guidance": calendar_guidance,
+            "Score_Disclaimer": SCORE_DISCLAIMER,
+            "Limitation": (
+                "Agrinexa does not silently invent seasons or crops. "
+                f"Historical records for {district} are available in: {', '.join(available_seasons) if available_seasons else 'None'}."
+            )
         }
-
 
     results = []
 
-
     for _, row in data.iterrows():
-
         crop = row["Crop"]
-
-        historical_score = float(
-            row["Suitability_Percentage"]
-        )
-
-
-        soil_score = get_soil_score(
-            district,
-            crop
-        )
-
+        historical_score = float(row["Suitability_Percentage"])
+        soil_score = get_soil_score(district, crop)
 
         if soil_score is None:
-
-            final_score = (
-                historical_score
-            )
-
+            final_score = historical_score
             soil_status = "Unavailable"
-
         else:
-
-            final_score = (
-
-                historical_score * 0.70
-
-                + soil_score * 0.30
-
-            )
-
+            final_score = historical_score * 0.70 + soil_score * 0.30
             soil_status = "Available"
 
-
         results.append({
-
             "Crop": crop,
-
-            "Historical_Score":
-                round(
-                    historical_score,
-                    2
-                ),
-
-            "Soil_Score":
-                (
-                    round(
-                        soil_score,
-                        2
-                    )
-                    if soil_score is not None
-                    else None
-                ),
-
-            "Soil_Status":
-                soil_status,
-
-            "Final_Score":
-                round(
-                    final_score,
-                    2
-                )
+            "Historical_Score": round(historical_score, 2),
+            "Soil_Score": round(soil_score, 2) if soil_score is not None else None,
+            "Soil_Status": soil_status,
+            "Final_Score": round(final_score, 2),
+            "Score_Type": "Recommendation Score (0-100)",
+            "Evidence_Source": evidence_source,
+            "Evidence_Label": evidence_label,
         })
 
-
-    result = pd.DataFrame(
-        results
-    )
-
-
+    result = pd.DataFrame(results)
     result = (
         result
-        .sort_values(
-            "Final_Score",
-            ascending=False
-        )
+        .sort_values("Final_Score", ascending=False)
         .head(top_n)
         .reset_index(drop=True)
     )
 
+    result.attrs["calendar_guidance"] = calendar_guidance
+    result.attrs["target_season"] = target_season
+    result.attrs["score_disclaimer"] = SCORE_DISCLAIMER
+    result.attrs["evidence_source"] = evidence_source
+    result.attrs["evidence_label"] = evidence_label
 
     return result
 

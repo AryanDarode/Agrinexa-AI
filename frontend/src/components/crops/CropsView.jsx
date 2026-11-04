@@ -159,7 +159,7 @@ export default function CropsView({
                   />
                   <div className="csc-media-overlay-gradient" />
                   <div className="csc-top-badges">
-                    <span className="csc-rank-badge">#{index + 1}</span>
+                    <span className="csc-rank-badge">{index + 1}</span>
                     {isCurrent && (
                       <span className="csc-active-crop-badge">
                         🌾 {t.activeCropBadge || "Active Crop"}

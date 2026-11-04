@@ -36,6 +36,11 @@ def normalize_indian_mobile(mobile: str) -> str:
     cleaned = re.sub(r"[^\d+]", "", mobile.strip())
 
     if cleaned.startswith("+"):
+        if not cleaned.startswith("+91"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only Indian mobile numbers (+91) are supported."
+            )
         cleaned = cleaned[1:]
 
     # Remove Indian country code prefix if 12 digits starting with '91'
@@ -74,23 +79,51 @@ class TwilioVerifyService:
     Clean OTP Service layer encapsulating Twilio Verify API.
     
     Security & Architecture Guarantees:
-      - Twilio Verify handles OTP generation and delivery on Twilio's infrastructure.
-      - Raw OTP is NEVER generated, transmitted, or stored in this application.
+      - Twilio Verify handles OTP generation and delivery on Twilio's infrastructure in production.
+      - Raw OTP is NEVER generated, transmitted, or stored on the backend in production mode.
+      - Fixed test OTP (123456) is accepted ONLY when demo mode is explicitly enabled and NOT in production.
+      - In production, demo mode is strictly forbidden.
+      - When real OTP mode is enabled, SMS delivery errors never silently fall back to demo mode.
       - Credentials are read securely from backend environment variables.
       - Indian mobile numbers are normalized to canonical E.164 (+91XXXXXXXXXX).
       - Graceful handling of provider errors, expired OTPs, invalid codes, and rate limits.
     """
 
+    DEMO_OTP = "123456"
+
     def __init__(
         self,
         account_sid: Optional[str] = None,
         auth_token: Optional[str] = None,
-        verify_service_sid: Optional[str] = None
+        verify_service_sid: Optional[str] = None,
+        demo_mode: Optional[bool] = None
     ):
         self.account_sid = (account_sid or os.getenv("TWILIO_ACCOUNT_SID", "")).strip()
         self.auth_token = (auth_token or os.getenv("TWILIO_AUTH_TOKEN", "")).strip()
         self.verify_service_sid = (verify_service_sid or os.getenv("TWILIO_VERIFY_SERVICE_SID", "")).strip()
+        self._demo_mode_override = demo_mode
         self._client = None
+
+    def is_production(self) -> bool:
+        """Checks if application is running in production."""
+        env = os.getenv("ENVIRONMENT", os.getenv("AGRINEXA_ENV", "development")).strip().lower()
+        return env == "production"
+
+    def is_demo_mode(self) -> bool:
+        """
+        Determines whether demo mode is actively enabled.
+        Strict rule: Never allowed in production under any circumstances.
+        """
+        if self.is_production():
+            return False
+        if self._demo_mode_override is not None:
+            return bool(self._demo_mode_override)
+        demo_env = os.getenv("DEMO_MODE", "").strip().lower()
+        return demo_env in ("true", "1", "yes")
+
+    def is_configured(self) -> bool:
+        """Returns True if all required Twilio Verify credentials are provided."""
+        return bool(self.account_sid and self.auth_token and self.verify_service_sid)
 
     def _ensure_configured(self):
         """Verifies that all required Twilio Verify credentials are provided."""
@@ -131,13 +164,23 @@ class TwilioVerifyService:
 
     def send_otp(self, mobile: str) -> Dict[str, Any]:
         """
-        Initiates an OTP verification via Twilio Verify.
-        Normalizes the number to E.164 and triggers SMS dispatch.
-        
-        Note: The OTP itself is generated and handled entirely by Twilio.
-        No raw OTP is received or stored.
+        Initiates an OTP verification via Twilio Verify or local demo mode.
+        Normalizes the number to E.164.
         """
         normalized_number = normalize_indian_mobile(mobile)
+
+        if self.is_demo_mode():
+            logger.info(f"Demo mode active; returning test OTP {self.DEMO_OTP} for {normalized_number}")
+            return {
+                "success": True,
+                "message": f"Demo mode: Use test OTP {self.DEMO_OTP}",
+                "status": "pending",
+                "to": normalized_number,
+                "is_demo": True,
+                "demo_otp": self.DEMO_OTP
+            }
+
+        # Real OTP Mode - Must be configured; SMS delivery failures must never fall back to demo mode
         self._ensure_configured()
 
         try:
@@ -153,7 +196,9 @@ class TwilioVerifyService:
                 "success": True,
                 "message": f"OTP successfully sent to {normalized_number}.",
                 "status": verification.status,
-                "to": normalized_number
+                "to": normalized_number,
+                "is_demo": False,
+                "demo_otp": None
             }
 
         except HTTPException:
@@ -163,13 +208,9 @@ class TwilioVerifyService:
 
     def verify_otp(self, mobile: str, code: str) -> Dict[str, Any]:
         """
-        Validates the OTP entered by the user with Twilio Verify.
-        
-        Checks:
-          - E.164 mobile number normalization.
-          - 6-digit code format validation.
-          - Twilio verification check status ('approved' vs 'pending'/'canceled').
-          - Handles expired, invalid, and rate-limited attempts.
+        Validates the OTP entered by the user.
+        In demo mode: strictly accepts only self.DEMO_OTP (123456).
+        In real mode: validates via Twilio Verify API check. Never accepts demo OTP.
         """
         normalized_number = normalize_indian_mobile(mobile)
         cleaned_code = code.strip()
@@ -180,6 +221,24 @@ class TwilioVerifyService:
                 detail="OTP code must be a 6-digit number."
             )
 
+        if self.is_demo_mode():
+            logger.info(f"Checking OTP in demo mode for {normalized_number}")
+            if cleaned_code == self.DEMO_OTP:
+                return {
+                    "success": True,
+                    "message": "OTP verified successfully (Demo Mode).",
+                    "status": "approved",
+                    "to": normalized_number,
+                    "is_demo": True
+                }
+            else:
+                logger.warning(f"Invalid demo OTP code provided for {normalized_number}")
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Invalid OTP code. Please enter the test demo OTP {self.DEMO_OTP}."
+                )
+
+        # Real OTP Mode
         self._ensure_configured()
 
         try:
@@ -197,7 +256,8 @@ class TwilioVerifyService:
                     "success": True,
                     "message": "OTP verified successfully.",
                     "status": verification_check.status,
-                    "to": normalized_number
+                    "to": normalized_number,
+                    "is_demo": False
                 }
             else:
                 # If status is "pending" or not "approved", code is incorrect

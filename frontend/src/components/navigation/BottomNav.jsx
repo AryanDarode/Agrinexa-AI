@@ -1,6 +1,6 @@
 import React from "react";
 import translations from "../../translations";
-import { LeafIcon, BellIcon, BotIcon } from "../common/Icons";
+import { HouseIcon, SproutIcon, HistoryIcon, BellIcon, BotIcon } from "../common/Icons";
 import FarmerAvatar from "../common/FarmerAvatar";
 
 export default function BottomNav({
@@ -16,24 +16,23 @@ export default function BottomNav({
   const tabs = [
     {
       id: "dashboard",
-      label: language === "hi" ? "होम" : language === "mr" ? "मुख्य" : "Home",
-      icon: "🏠"
+      label: language === "hi" ? "होम" : language === "mr" ? "होम" : "Home",
+      icon: HouseIcon
     },
     {
       id: "crops",
       label: language === "hi" ? "फसलें" : language === "mr" ? "पिके" : "Crops",
-      icon: "🌾"
+      icon: SproutIcon
     },
     {
-      id: "assistant",
-      label: language === "hi" ? "सहायक" : language === "mr" ? "सहाय्यक" : "AI",
-      icon: "🤖",
-      isSpecial: true
+      id: "history",
+      label: language === "hi" ? "इतिहास" : language === "mr" ? "इतिहास" : "History",
+      icon: HistoryIcon
     },
     {
       id: "alerts",
-      label: language === "hi" ? "अलर्ट" : language === "mr" ? "सूचना" : "Alerts",
-      icon: "🔔",
+      label: language === "hi" ? "अलर्ट" : language === "mr" ? "अलर्ट" : "Alerts",
+      icon: BellIcon,
       badge: unreadAlertsCount > 0 ? unreadAlertsCount : null
     },
     {
@@ -49,23 +48,7 @@ export default function BottomNav({
       <div className="bottom-nav-inner">
         {tabs.map((tab) => {
           const isActive = currentTab === tab.id;
-          
-          if (tab.isSpecial) {
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                className="bottom-nav-item bottom-nav-ai-btn"
-                onClick={onOpenAI}
-                aria-label="Open AI Assistant"
-              >
-                <div className="bottom-nav-ai-bubble">
-                  <BotIcon size={20} />
-                </div>
-                <span className="bottom-nav-label">{tab.label}</span>
-              </button>
-            );
-          }
+          const IconComponent = tab.icon;
 
           return (
             <button
@@ -80,15 +63,23 @@ export default function BottomNav({
                 {tab.isAvatar ? (
                   <FarmerAvatar
                     farmerDetails={farmerDetails}
-                    size={24}
+                    size={26}
                     language={language}
                     style={{
-                      border: isActive ? "2px solid #168653" : "2px solid #A7F3D0",
-                      boxShadow: isActive ? "0 0 0 2px rgba(22,134,83,0.25)" : "none"
+                      border: isActive ? "2px solid #16704A" : "1.5px solid rgba(22, 112, 74, 0.2)",
+                      boxShadow: isActive ? "0 0 0 2px rgba(22,112,74,0.15)" : "none"
                     }}
                   />
                 ) : (
-                  <span className="bottom-nav-emoji">{tab.icon}</span>
+                  IconComponent && (
+                    <span className="bottom-nav-icon-circle">
+                      <IconComponent
+                        size={16}
+                        strokeWidth={isActive ? 2.2 : 1.8}
+                        color={isActive ? "#124B35" : "#64748B"}
+                      />
+                    </span>
+                  )
                 )}
                 {tab.badge && <span className="bottom-nav-badge">{tab.badge}</span>}
               </div>

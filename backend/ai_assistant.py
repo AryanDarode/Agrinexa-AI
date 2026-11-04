@@ -26,7 +26,7 @@ client = genai.Client(
 
 
 SYSTEM_INSTRUCTION = """
-You are Agrinexa AI, a friendly agricultural assistant.
+You are Agrinexa, a friendly agricultural assistant.
 
 Your job is to help farmers make practical farming decisions
 using Agrinexa's agricultural information and tools.
@@ -217,7 +217,7 @@ def generate_voice_audio(text, language):
     )
 
     speech_prompt = f"""
-Speak the following Agrinexa AI answer naturally in
+Speak the following Agrinexa answer naturally in
 {language_name}.
 
 Use a warm, friendly and clear tone suitable for a farmer.
@@ -292,6 +292,12 @@ def ask_agrinexa(question, context=None, language="en-IN"):
             indent=2
         )
 
+        lang_directive = "English. Respond in clear English."
+        if language and "mr" in language.lower():
+            lang_directive = "Marathi (मराठी). You MUST write your entire response strictly in natural Marathi using Devanagari script."
+        elif language and "hi" in language.lower():
+            lang_directive = "Hindi (हिंदी). You MUST write your entire response strictly in natural Hindi using Devanagari script."
+
         prompt = f"""
 Current farmer information:
 
@@ -301,13 +307,13 @@ Farmer question:
 
 {question}
 
-Use the available Agrinexa information to answer the
-farmer's question.
+Use the available Agrinexa information to answer the farmer's question.
 
 Important:
+- Language requirement: {lang_directive}
 - Answer the exact question first.
 - Do not give an unnecessary complete farm report.
-- Keep the answer practical and concise.
+- Keep the answer practical and concise (2-4 sentences).
 """
 
         response = client.models.generate_content(
@@ -346,5 +352,5 @@ Important:
 
         return {
             "Status": "Error",
-            "Message": "Agrinexa AI could not process your question."
+            "Message": "Agrinexa could not process your question."
         }

@@ -1,3 +1,4 @@
+import CropIcon from "./components/common/CropIcon";
 import React, { useState, useEffect } from "react";
 import AgrinexaLogo from "./components/common/AgrinexaLogo.jsx";
 import { getTranslation } from "./translations";
@@ -702,7 +703,7 @@ export default function FarmerSetup({
                             className={`setup-crop-pill ${crop === c.id ? "selected" : ""}`}
                             onClick={() => setCrop(c.id)}
                           >
-                            <span className="setup-crop-icon">{c.icon}</span>
+                            <span className="setup-crop-icon"><CropIcon crop={c.id} size={26} /></span>
                             <div className="setup-crop-info">
                               <span className="setup-crop-title">{c.name[currentLang] || c.name.en}</span>
                               <span className="setup-crop-sub">{c.id}</span>

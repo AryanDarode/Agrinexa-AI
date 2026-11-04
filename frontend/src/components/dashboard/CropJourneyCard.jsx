@@ -97,7 +97,6 @@ export default function CropJourneyCard({
             <span className="cjc-mode-badge">
               {isPlanMode ? "🌱 " + (isMr ? "नियोजित पीक" : isHi ? "नियोजित फसल" : "Planned Crop") : "🌾 " + (isMr ? "पेरणी झालेले पीक" : isHi ? "बोई गई फसल" : "Active Crop")}
             </span>
-            <span className="cjc-plot-badge">{journey.plot_name || "Main Plot"}</span>
             <span className="cjc-location-badge">📍 {locationName || "Farm"}</span>
           </div>
 
@@ -266,16 +265,32 @@ export default function CropJourneyCard({
           <div className="cjc-upcoming-list">
             {pendingTasks.map((t) => {
               const locTask = getLocalizedTask(t, language);
+              const isTaskDone = Boolean(t.completed);
+              const firstPendingTask = tasks?.find((item) => !item.completed);
+              const isTaskActive = !isTaskDone && (t.status === "Due" || t.status === "Needs Attention" || t.id === firstPendingTask?.id);
+              const sequenceNum = tasks?.findIndex((item) => item.id === t.id) + 1 || 1;
+
               return (
                 <div key={t.id} className="cjc-upcoming-item">
                   <button
                     type="button"
-                    className={`cjc-task-chk ${t.completed ? "checked" : ""}`}
+                    className={`cjc-step-badge ${
+                      isTaskDone
+                        ? "step-completed"
+                        : isTaskActive
+                        ? "step-active"
+                        : "step-upcoming"
+                    }`}
                     onClick={() => handleToggle(t.id, t.completed)}
                     disabled={togglingTaskId === t.id}
-                    title="Toggle task completion"
+                    title={
+                      isTaskDone
+                        ? (isMr ? "अपूर्ण म्हणून नोंदवा" : isHi ? "अपूर्ण करें" : "Mark as Pending")
+                        : (isMr ? "पूर्ण झाले म्हणून नोंदवा ✓" : isHi ? "पूर्ण चिह्नित करें ✓" : "Mark as Completed ✓")
+                    }
+                    aria-label={`Step ${sequenceNum}: ${locTask.task_name || t.task_name}`}
                   >
-                    {t.completed && <CheckIcon size={12} />}
+                    <span className="step-number-text">{sequenceNum}</span>
                   </button>
                   <div className="cjc-task-info">
                     <span className="cjc-task-name">{locTask.task_name || t.task_name}</span>

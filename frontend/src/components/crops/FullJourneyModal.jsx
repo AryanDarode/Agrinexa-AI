@@ -1,3 +1,4 @@
+import CropIcon from "../common/CropIcon";
 import React, { useState, useMemo } from "react";
 import {
   CheckIcon,
@@ -5,7 +6,6 @@ import {
   CalendarIcon,
   AlertTriangleIcon,
   LeafIcon,
-  MapPinIcon,
   SparklesIcon,
   ClockIcon,
   ChevronDownIcon,
@@ -180,7 +180,7 @@ export default function FullJourneyModal({
                 className="fjm-crop-thumb"
                 onError={handleCropImageError}
               />
-              <span className="fjm-crop-tag-indicator">🌱</span>
+              <span className="fjm-crop-tag-indicator"><CropIcon crop={cropName} size={15} /></span>
             </div>
 
             {/* Title & Plot Information */}
@@ -189,10 +189,6 @@ export default function FullJourneyModal({
                 <span className="fjm-crop-pill">
                   <LeafIcon size={13} />
                   <strong>{localizedCropName}</strong>
-                </span>
-                <span className="fjm-plot-pill">
-                  <MapPinIcon size={12} />
-                  <span>{journey.plot_name || "Main Plot"}</span>
                 </span>
                 {journey.farming_mode === "plan_before_sowing" && (
                   <span className="fjm-mode-pill">
@@ -411,35 +407,42 @@ export default function FullJourneyModal({
                 const isDue = t.status === "Due";
                 const isExpanded = !!expandedTasks[t.id];
 
+                const isCompleted = Boolean(t.completed);
+                const firstPendingTask = tasks.find((item) => !item.completed);
+                const isActive = !isCompleted && (isDue || isOverdue || t.id === firstPendingTask?.id);
+                const sequenceNum = tasks.findIndex((item) => item.id === t.id) + 1 || (idx + 1);
+
                 return (
                   <div
                     key={t.id || idx}
                     className={`fjm-task-card ${
-                      t.completed ? "is-completed" : isOverdue ? "is-overdue" : isDue ? "is-due" : "is-upcoming"
+                      isCompleted ? "is-completed" : isActive ? "is-active" : isOverdue ? "is-overdue" : isDue ? "is-due" : "is-upcoming"
                     }`}
                   >
-                    {/* Left: Tactile Checkbox Toggle Button */}
+                    {/* Left: Numbered Step Indicator & Completion Toggle */}
                     <div className="fjm-toggle-col">
                       <button
                         type="button"
-                        className={`fjm-check-toggle ${t.completed ? "checked" : ""} ${
-                          isBusy ? "busy" : ""
-                        }`}
+                        className={`fjm-check-toggle ${
+                          isCompleted
+                            ? "step-completed"
+                            : isActive
+                            ? "step-active"
+                            : "step-upcoming"
+                        } ${isBusy ? "busy" : ""}`}
                         onClick={() => handleToggle(t)}
                         disabled={isBusy}
                         title={
-                          t.completed
+                          isCompleted
                             ? (isMr ? "अपूर्ण म्हणून नोंदवा" : isHi ? "अपूर्ण करें" : "Mark as Pending")
                             : (isMr ? "पूर्ण झाले म्हणून नोंदवा ✓" : isHi ? "पूर्ण चिह्नित करें ✓" : "Mark as Completed ✓")
                         }
-                        aria-label={t.completed ? "Task completed, click to reopen" : "Click to mark task completed"}
+                        aria-label={`Step ${sequenceNum}: ${locTask.task_name || t.task_name}`}
                       >
                         {isBusy ? (
                           <span className="fjm-toggle-spinner" />
-                        ) : t.completed ? (
-                          <CheckIcon size={16} strokeWidth={2.5} />
                         ) : (
-                          <span className="fjm-toggle-circle-hint" />
+                          <span className="step-number-text">{sequenceNum}</span>
                         )}
                       </button>
                     </div>

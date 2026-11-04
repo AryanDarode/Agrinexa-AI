@@ -1419,7 +1419,12 @@
 }
 
 .setup-crop-icon {
-  font-size: 20px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   line-height: 1;
 }
 
@@ -2169,42 +2174,72 @@ footer {
 }
 
 .nav-link-btn {
-  background: none;
+  background: transparent;
   border: none;
-  padding: 8px 14px;
-  border-radius: var(--radius-full);
+  padding: 6px 12px;
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-2);
   cursor: pointer;
-  transition: var(--transition-default);
+  transition: color 0.2s ease, background-color 0.2s ease;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 8px;
   position: relative;
+  border-radius: var(--radius-md);
+  text-decoration: none;
 }
 
 .nav-link-btn:hover {
-  background: var(--earth-100);
+  background: rgba(0, 0, 0, 0.025);
   color: var(--text-1);
 }
 
 .nav-link-btn.active {
-  background: var(--green-50);
-  color: var(--green-800);
+  background: transparent;
+  color: #124B35;
   font-weight: 700;
 }
 
 .nav-link-btn.active::after {
   content: '';
   position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 20px;
+  bottom: -4px;
+  left: 8px;
+  right: 8px;
   height: 2.5px;
-  background: var(--green-700);
+  background: #16704A;
   border-radius: 99px;
+}
+
+/* Circular border around desktop navigation icons */
+.nav-icon-circle {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1.2px solid rgba(22, 112, 74, 0.18);
+  background: rgba(244, 246, 240, 0.4);
+  color: #64748B;
+  transition: all 0.2s ease;
+}
+
+.nav-link-btn:hover .nav-icon-circle {
+  border-color: rgba(22, 112, 74, 0.38);
+  background: rgba(22, 112, 74, 0.06);
+  color: #16704A;
+}
+
+.nav-link-btn.active .nav-icon-circle {
+  border: 1.5px solid #16704A;
+  background: rgba(22, 112, 74, 0.1);
+  color: #124B35;
+  box-shadow: 0 0 0 2px rgba(22, 112, 74, 0.08);
 }
 
 .nav-badge {
@@ -2369,6 +2404,36 @@ footer {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Circular border around mobile navigation icons */
+.bottom-nav-icon-circle {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1.2px solid rgba(22, 112, 74, 0.18);
+  background: rgba(244, 246, 240, 0.35);
+  color: #64748B;
+  transition: all 0.2s ease;
+}
+
+.bottom-nav-item:hover .bottom-nav-icon-circle {
+  border-color: rgba(22, 112, 74, 0.35);
+  background: rgba(22, 112, 74, 0.06);
+  color: #16704A;
+}
+
+.bottom-nav-item.active .bottom-nav-icon-circle {
+  border: 1.5px solid #16704A;
+  background: rgba(22, 112, 74, 0.1);
+  color: #124B35;
+  box-shadow: 0 0 0 2px rgba(22, 112, 74, 0.08);
 }
 
 .bottom-nav-emoji {
@@ -5457,24 +5522,38 @@ footer {
 }
 
 /* --------------------------------------------------------------------------
-   SMOOTH SCROLL & REDUCED SCROLLBAR
+   SMOOTH SCROLL & HIDDEN VISUAL SCROLLBAR (PRESERVES NORMAL PAGE SCROLLING)
+   Removes the unwanted vertical beige/white scrollbar line along the screen edge
    -------------------------------------------------------------------------- */
+html,
+body,
+#root {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE 10+ and Edge Legacy */
+}
+
+/* Hide scrollbar appearance across Chrome, Safari, Edge, Android & iOS WebKit */
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#root::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 0px;
+  height: 0px;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--canvas);
+  background: transparent !important;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--earth-300);
-  border-radius: var(--radius-full);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--earth-400);
+  background: transparent !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -6895,10 +6974,14 @@ footer {
   right: -3px;
   background: #ffffff;
   border-radius: 50%;
-  font-size: 11px;
-  padding: 1px 3px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
-  line-height: 1;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  border: 1.5px solid #ffffff;
+  box-sizing: border-box;
 }
 
 .fjm-header-text {
@@ -6925,19 +7008,6 @@ footer {
   padding: 3px 10px;
   border-radius: 9999px;
   border: 1px solid #bbf7d0;
-}
-
-.fjm-plot-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #475569;
-  background: #f1f5f9;
-  padding: 3px 10px;
-  border-radius: 9999px;
-  border: 1px solid #e2e8f0;
 }
 
 .fjm-mode-pill {
@@ -7364,6 +7434,13 @@ footer {
   background: #fafffb;
 }
 
+.fjm-task-card.is-active {
+  border-left-color: #16704a;
+  border-color: #86efac;
+  background: #f7fdf9;
+  box-shadow: 0 4px 14px rgba(22, 112, 74, 0.08);
+}
+
 .fjm-task-card.is-due {
   border-left-color: #f59e0b;
   background: #fffdfa;
@@ -7379,7 +7456,7 @@ footer {
   background: #ffffff;
 }
 
-/* Left: Tactile Checkbox Toggle */
+/* Left: Numbered Step Indicator & Completion Toggle */
 .fjm-toggle-col {
   display: flex;
   align-items: center;
@@ -7391,32 +7468,76 @@ footer {
 .fjm-check-toggle {
   width: 36px;
   height: 36px;
+  min-width: 36px;
+  min-height: 36px;
   border-radius: 50%;
-  border: 2px solid #cbd5e1;
-  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: #ffffff;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   outline: none;
   position: relative;
-  min-width: 36px;
   padding: 0;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  font-family: inherit;
 }
 
-.fjm-check-toggle:hover {
-  border-color: #16a34a;
-  background: #f0fdf4;
+.fjm-check-toggle .step-number-text {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+/* 1. Completed steps: visually distinct green background and white number */
+.fjm-check-toggle.step-completed {
+  background: #16704A;
+  border: 2px solid #16704A;
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(22, 112, 74, 0.32);
+}
+
+.fjm-check-toggle.step-completed:hover {
+  background: #0F5132;
+  border-color: #0F5132;
+  color: #FFFFFF;
   transform: scale(1.08);
 }
 
-.fjm-check-toggle.checked {
-  background: linear-gradient(135deg, #16a34a, #15803d);
-  border-color: #16a34a;
-  color: #ffffff;
-  box-shadow: 0 3px 10px rgba(22, 163, 74, 0.35);
+/* 2. Current active step: prominent green outline or background */
+.fjm-check-toggle.step-active {
+  background: #ECFDF5;
+  border: 2.5px solid #16704A;
+  color: #16704A;
+  box-shadow: 0 0 0 3.5px rgba(22, 112, 74, 0.2), 0 3px 10px rgba(22, 112, 74, 0.2);
+}
+
+.fjm-check-toggle.step-active:hover {
+  background: #D1FAE5;
+  border-color: #0F5132;
+  color: #0F5132;
+  transform: scale(1.08);
+}
+
+/* 3. Upcoming steps: subtle neutral background with readable number */
+.fjm-check-toggle.step-upcoming {
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  color: #64748B;
+  box-shadow: none;
+}
+
+.fjm-check-toggle.step-upcoming:hover {
+  background: #F0FDF4;
+  border-color: #16704A;
+  color: #16704A;
+  transform: scale(1.08);
 }
 
 .fjm-check-toggle.busy {
@@ -7424,22 +7545,10 @@ footer {
   cursor: wait;
 }
 
-.fjm-toggle-circle-hint {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #e2e8f0;
-  transition: background 0.15s ease;
-}
-
-.fjm-check-toggle:hover .fjm-toggle-circle-hint {
-  background: #86efac;
-}
-
 .fjm-toggle-spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(22, 163, 74, 0.2);
+  border: 2px solid rgba(22, 112, 74, 0.2);
   border-top-color: #16a34a;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
@@ -8145,9 +8254,19 @@ footer {
 }
 
 .cjc-card-footer {
-  padding-top: 4px;
+  padding: 16px 20px 20px 20px;
+  background: transparent;
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  box-shadow: none;
+}
+
+.cjc-card-footer .ag-btn {
+  max-width: 100%;
+  text-align: center;
+  justify-content: center;
 }
 
 /* --------------------------------------------------------------------------
@@ -8306,7 +8425,6 @@ footer {
   border-radius: var(--radius-full);
 }
 
-.cjc-plot-badge,
 .cjc-location-badge {
   font-size: 11px;
   font-weight: 600;
@@ -8631,23 +8749,67 @@ footer {
   background: var(--surface);
 }
 
+.cjc-step-badge,
 .cjc-task-chk {
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-sm);
-  border: 2px solid var(--green-600);
-  background: #fff;
-  cursor: pointer;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  cursor: pointer;
   flex-shrink: 0;
-  transition: all 0.15s ease;
+  font-family: inherit;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+  padding: 0;
+  outline: none;
 }
 
+.cjc-step-badge .step-number-text {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  user-select: none;
+}
+
+.cjc-step-badge.step-completed,
 .cjc-task-chk.checked {
-  background: var(--green-600);
+  background: #16704A;
+  border: 1.5px solid #16704A;
+  color: #FFFFFF;
+}
+
+.cjc-step-badge.step-completed:hover {
+  background: #0E4B31;
+  border-color: #0E4B31;
+}
+
+.cjc-step-badge.step-active {
+  background: #ECFDF5;
+  border: 2px solid #16704A;
+  color: #16704A;
+  box-shadow: 0 0 0 2.5px rgba(22, 112, 74, 0.18);
+}
+
+.cjc-step-badge.step-active:hover {
+  background: #D1FAE5;
+  border-color: #0E4B31;
+}
+
+.cjc-step-badge.step-upcoming {
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  color: #64748B;
+}
+
+.cjc-step-badge.step-upcoming:hover {
+  background: #F0FDF4;
+  border-color: #16704A;
+  color: #16704A;
 }
 
 .cjc-task-info {
@@ -8675,11 +8837,19 @@ footer {
 }
 
 .cjc-card-footer {
-  padding: 16px 22px;
-  background: var(--surface-sunk);
+  padding: 16px 20px 20px 20px;
+  background: transparent;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
+  border: none;
+  box-shadow: none;
+}
+
+.cjc-card-footer .ag-btn {
+  max-width: 100%;
+  text-align: center;
+  justify-content: center;
 }
 
 /* ==========================================================================
@@ -8757,15 +8927,23 @@ footer {
 }
 
 .csc-rank-badge {
-  background: rgba(22, 101, 52, 0.9);
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 3px 10px;
-  border-radius: var(--radius-full);
-  backdrop-filter: blur(4px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  background: #F4C95D;
+  color: #124B35;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 9999px;
+  border: 1.5px solid #FFFFFF;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  text-align: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .csc-active-crop-badge {
@@ -10395,30 +10573,50 @@ footer {
 }
 
 .stat-card-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
   flex-shrink: 0;
+  box-sizing: border-box;
+  position: relative;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
 }
 
+.history-stat-card:hover .stat-card-icon {
+  transform: scale(1.05) translateY(-1px);
+}
+
+/* 1. Crop cycles: mint & soft green palette */
 .stat-icon-total {
-  background: #EFF6FF;
+  background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%);
+  border: 1.5px solid #A7F3D0;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
+/* 2. Active crops: fresh green & emerald palette */
 .stat-icon-active {
-  background: #ECFDF5;
+  background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%);
+  border: 1.5px solid #BBF7D0;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
+/* 3. Successful harvests: cream & golden-yellow palette */
 .stat-icon-harvested {
-  background: #FEF3C7;
+  background: linear-gradient(135deg, #FEFCE8 0%, #FEF3C7 100%);
+  border: 1.5px solid #FDE68A;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
+/* 4. Total yield: golden-yellow & amber wheat palette */
 .stat-icon-yield {
-  background: #F3E8FF;
+  background: linear-gradient(135deg, #FFFBEB 0%, #FDF4DF 50%, #FDE68A 100%);
+  border: 1.5px solid #FCD34D;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 .stat-card-info {
@@ -10549,15 +10747,19 @@ footer {
 }
 
 .cycle-crop-avatar {
-  font-size: 28px;
   width: 44px;
   height: 44px;
-  background: #F4FBF6;
+  min-width: 44px;
+  min-height: 44px;
+  background: linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 50%, #DCFCE7 100%);
+  border: 1.5px solid rgba(16, 185, 129, 0.25);
+  box-shadow: 0 2px 8px rgba(11, 61, 46, 0.06);
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .cycle-crop-name {
@@ -10575,14 +10777,6 @@ footer {
   font-size: 12.5px;
   color: #64748B;
   margin-top: 3px;
-}
-
-.cycle-plot-name {
-  font-weight: 500;
-}
-
-.cycle-meta-separator {
-  color: #CBD5E1;
 }
 
 .cycle-district-tag {
@@ -10800,41 +10994,48 @@ footer {
 }
 
 .btn-next-crop-advisor {
-  background: linear-gradient(135deg, #0F5132 0%, #15803D 50%, #22C55E 100%);
+  background: linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%) !important;
   color: #FFFFFF !important;
   border: 1.5px solid #86EFAC !important;
-  padding: 9px 16px !important;
-  font-size: 13.5px !important;
+  padding: 10px 18px !important;
+  font-size: 14.5px !important;
   font-weight: 700 !important;
   letter-spacing: 0.015em;
-  border-radius: 10px !important;
-  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.38), 0 1px 3px rgba(0, 0, 0, 0.1);
+  border-radius: 12px !important;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.42), 0 2px 4px rgba(0, 0, 0, 0.08) !important;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-next-crop-advisor:hover {
-  background: linear-gradient(135deg, #0B3D2E 0%, #166534 50%, #16A34A 100%) !important;
+  background: linear-gradient(135deg, #047857 0%, #059669 50%, #10B981 100%) !important;
   border-color: #BBF7D0 !important;
-  box-shadow: 0 6px 20px rgba(22, 163, 74, 0.48), 0 2px 5px rgba(0, 0, 0, 0.12);
-  transform: translateY(-1.5px);
+  box-shadow: 0 6px 22px rgba(16, 185, 129, 0.52), 0 3px 6px rgba(0, 0, 0, 0.12) !important;
+  transform: translateY(-2px);
   color: #FFFFFF !important;
 }
 
 .btn-next-crop-advisor:active {
   transform: translateY(0);
-  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.32) !important;
 }
 
 .btn-next-crop-advisor .advisor-btn-icon {
-  font-size: 14.5px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+  transition: transform 0.35s ease;
+}
+
+.btn-next-crop-advisor:hover .advisor-btn-icon {
+  transform: rotate(45deg);
 }
 
 .cycle-icon-btn {
@@ -11245,25 +11446,81 @@ footer {
   border-color: #D1E7DD;
 }
 
+.timeline-task-row.task-row-active {
+  background: #F7FDF9;
+  border-color: #86EFAC;
+  box-shadow: 0 4px 12px rgba(22, 112, 74, 0.08);
+}
+
+.timeline-step-badge,
 .timeline-checkbox-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  border: 2px solid #CBD5E1;
-  background: #FFFFFF;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
   margin-top: 2px;
-  color: #FFFFFF;
-  transition: all 0.2s ease;
+  font-family: inherit;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+  padding: 0;
+  outline: none;
 }
 
+.timeline-step-badge .step-number-text {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  user-select: none;
+}
+
+.timeline-step-badge.step-completed,
 .timeline-checkbox-btn.checked {
   background: #16704A;
+  border: 2px solid #16704A;
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(22, 112, 74, 0.28);
+}
+
+.timeline-step-badge.step-completed:hover {
+  background: #0E4B31;
+  border-color: #0E4B31;
+  color: #FFFFFF;
+  transform: scale(1.08);
+}
+
+.timeline-step-badge.step-active {
+  background: #ECFDF5;
+  border: 2.5px solid #16704A;
+  color: #16704A;
+  box-shadow: 0 0 0 3px rgba(22, 112, 74, 0.18), 0 2px 8px rgba(22, 112, 74, 0.15);
+}
+
+.timeline-step-badge.step-active:hover {
+  background: #D1FAE5;
+  border-color: #0E4B31;
+  color: #0E4B31;
+  transform: scale(1.08);
+}
+
+.timeline-step-badge.step-upcoming {
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  color: #64748B;
+  box-shadow: none;
+}
+
+.timeline-step-badge.step-upcoming:hover {
+  background: #F0FDF4;
   border-color: #16704A;
+  color: #16704A;
+  transform: scale(1.08);
 }
 
 .timeline-task-details {
@@ -11888,5 +12145,89 @@ footer {
     width: 34px;
     height: 34px;
     border-radius: 8px;
+  }
+}
+
+/* Mobile Responsive Numbered Step Indicators (320px - 430px) */
+@media (max-width: 480px) {
+  .fjm-task-card {
+    padding: 12px 12px;
+    gap: 12px;
+    border-radius: 14px;
+  }
+  .fjm-check-toggle {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+  .fjm-check-toggle .step-number-text {
+    font-size: 13px;
+  }
+  .timeline-task-row {
+    padding: 12px 12px;
+    gap: 10px;
+  }
+  .timeline-step-badge {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+  }
+  .timeline-step-badge .step-number-text {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .fjm-task-card {
+    padding: 10px 10px;
+    gap: 10px;
+  }
+  .fjm-check-toggle {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+  }
+  .fjm-check-toggle .step-number-text {
+    font-size: 12px;
+  }
+}
+
+/* Mobile Responsive Statistics Cards (320px - 430px) */
+@media (max-width: 480px) {
+  .history-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .history-stat-card {
+    padding: 12px 10px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+  .stat-card-icon {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 13px;
+  }
+  .stat-card-icon svg {
+    width: 28px;
+    height: 28px;
+  }
+  .stat-card-value {
+    font-size: 17px;
+  }
+  .stat-card-label {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 360px) {
+  .history-stats-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
 }
