@@ -29,6 +29,14 @@ if not DATABASE_URL:
         database="agrinexa"
     )
 
+# Explicitly use psycopg2 for PostgreSQL connections.
+if isinstance(DATABASE_URL, str) and DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgresql://",
+        "postgresql+psycopg2://",
+        1
+    )
+
 engine = create_engine(
     DATABASE_URL,
     pool_pre_ping=True
