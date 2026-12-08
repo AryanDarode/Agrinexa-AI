@@ -31,16 +31,16 @@ export default function EmptyJourneyCard({
             {isMr
               ? "तुमचा पीक प्रवास सुरू करण्यासाठी पीक निवडा"
               : isHi
-              ? "अपनी फसल यात्रा शुरू करने के लिए फसल चुनें"
-              : "Choose a crop to start your farming journey"}
+                ? "अपनी फसल यात्रा शुरू करने के लिए फसल चुनें"
+                : "Choose a crop to start your farming journey"}
           </h3>
 
           <p className="empty-journey-desc">
             {isMr
               ? `${locationName || "तुमच्या भागासाठी"} ऐतिहासिक उत्पादन नोंदी व मातीच्या पोषणमूल्यांवर आधारित शिफारसी पहा. एकदा तुम्ही पीक निश्चित केले की, अ‍ॅग्रीनेक्सा हवामान-अनुकूल पेरणी खिडकी, दैनंदिन कामांचे वेळापत्रक आणि टप्प्याटप्प्याने प्रगती ट्रॅक करेल.`
               : isHi
-              ? `${locationName || "आपके क्षेत्र"} के ऐतिहासिक उपज रिकॉर्ड और मिट्टी के आधार पर सिफारिशें देखें। एक बार फसल चुनने के बाद, एग्रीनेक्सा मौसम-अनुकूल बुवाई अवधि, चरण-दर-चरण कार्य और वास्तविक प्रगति प्रदर्शित करेगा।`
-              : `Review ranked crop recommendations for ${locationName || "your farm"} based on historical yield patterns and soil nutrients. Once you select and confirm a crop, Agrinexa will generate your agro-climatic sowing window, step-by-step farming tasks, and track your actual progress.`}
+                ? `${locationName || "आपके क्षेत्र"} के ऐतिहासिक उपज रिकॉर्ड और मिट्टी के आधार पर सिफारिशें देखें। एक बार फसल चुनने के बाद, एग्रीनेक्सा मौसम-अनुकूल बुवाई अवधि, चरण-दर-चरण कार्य और वास्तविक प्रगति प्रदर्शित करेगा।`
+                : `Review ranked crop recommendations for ${locationName || "your farm"} based on historical yield patterns and soil nutrients. Once you select and confirm a crop, Agrinexa will generate your agro-climatic sowing window, step-by-step farming tasks, and track your actual progress.`}
           </p>
 
           <div className="empty-journey-highlights">
